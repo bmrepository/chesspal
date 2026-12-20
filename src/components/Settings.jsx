@@ -1,10 +1,22 @@
 import Board from './Board.jsx'
 import UsernameEditor from './UsernameEditor.jsx'
 import { THEMES } from '../lib/themes.js'
+import { pickVoice, say, speechSupported, useVoices } from '../lib/speech.js'
+
+const APPEARANCES = [
+  { id: 'system', label: 'System' },
+  { id: 'light', label: 'Light' },
+  { id: 'dark', label: 'Dark' },
+]
 
 const PREVIEW_FEN = 'r1bqkbnr/pppp1ppp/2n5/4p3/2B1P3/5N2/PPPP1PPP/RNBQK2R b KQkq - 3 3'
 
 export default function Settings({ settings, setSettings, username, setUsername }) {
+  const voices = useVoices()
+  const english = voices.filter((v) => /^en(-|_|$)/i.test(v.lang))
+  const current = pickVoice(voices, settings.voice.voiceURI)
+  const setVoice = (patch) => setSettings({ ...settings, voice: { ...settings.voice, ...patch } })
+
   return (
     <section className="page settings">
       <header className="page-head">
@@ -14,6 +26,83 @@ export default function Settings({ settings, setSettings, username, setUsername 
       <div className="card">
         <h2>Profile</h2>
         <UsernameEditor key={username} username={username} onChange={setUsername} />
+      </div>
+
+      <div className="card">
+        <h2>Appearance</h2>
+        <div className="seg" role="radiogroup" aria-label="Appearance">
+          {APPEARANCES.map((a) => (
+            <button
+              key={a.id}
+              type="button"
+              role="radio"
+              aria-checked={settings.appearance === a.id}
+              className={settings.appearance === a.id ? 'active' : ''}
+              onClick={() => setSettings({ ...settings, appearance: a.id })}
+            >
+              {a.label}
+            </button>
+          ))}
+        </div>
+        <p className="small muted" style={{ marginTop: '0.5rem' }}>
+          System follows your device’s light or dark setting. You can also switch with the sun and moon button at the top.
+        </p>
+      </div>
+
+      <div className="card">
+        <h2>Coach voice</h2>
+        {speechSupported ? (
+          <>
+            <label className="toggle">
+              <input type="checkbox" checked={settings.voice.enabled} onChange={(e) => setVoice({ enabled: e.target.checked })} />
+              Read lessons aloud
+            </label>
+            <div className="voice-row">
+              <label htmlFor="voice">Voice</label>
+              <select
+                id="voice"
+                className="input"
+                value={current?.voiceURI ?? ''}
+                onChange={(e) => setVoice({ voiceURI: e.target.value })}
+                disabled={!settings.voice.enabled || english.length === 0}
+              >
+                {english.length === 0 && <option value="">Default voice</option>}
+                {english.map((v) => (
+                  <option key={v.voiceURI} value={v.voiceURI}>
+                    {v.name} ({v.lang})
+                  </option>
+                ))}
+              </select>
+            </div>
+            <div className="voice-row">
+              <label htmlFor="rate">Speed</label>
+              <input
+                id="rate"
+                type="range"
+                min="0.7"
+                max="1.4"
+                step="0.05"
+                value={settings.voice.rate}
+                onChange={(e) => setVoice({ rate: Number(e.target.value) })}
+                disabled={!settings.voice.enabled}
+              />
+              <span className="small muted">{settings.voice.rate.toFixed(2)}×</span>
+            </div>
+            <button
+              type="button"
+              className="btn"
+              disabled={!settings.voice.enabled}
+              onClick={() => say(`Hi ${username}! I'm Pal, your chess coach. Let's learn some openings together.`, settings.voice)}
+            >
+              ▶ Preview voice
+            </button>
+            <p className="small muted" style={{ marginTop: '0.5rem' }}>
+              The voice uses your device’s built-in speech, so it is free and works offline. Voices differ between devices.
+            </p>
+          </>
+        ) : (
+          <p className="small muted">This browser does not support speech. Lessons will show captions instead.</p>
+        )}
       </div>
 
       <div className="card">

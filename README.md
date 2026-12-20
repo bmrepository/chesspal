@@ -5,10 +5,18 @@ It is a progressive web app (PWA), so you can install it to your home screen or 
 
 ## Version 1
 
-- **Lessons**: interactive guided practice for 20 of the most well-known chess openings. You play your side's moves;
-  the coach prompts each move, explains it, plays the opponent's replies, and corrects you when you go off track.
-  After two wrong tries the piece to move is highlighted, and **Show move** reveals the full move.
-  **Quiz mode** hides the prompts so you can test yourself.
+- **Lessons with a voice coach**: 20 of the most well-known chess openings, each in three steps led by Pal, the coach:
+  1. **Welcome**: a spoken introduction with the opening's background and the ideas to focus on.
+  2. **Watch**: Pal plays the main line on the board with arrows and sliding pieces, explaining every move.
+     Pause, step back and forward, or jump straight to practice.
+  3. **Practice**: you play your side, Pal plays the other side, prompts each move and corrects mistakes.
+     After two wrong tries the piece to move is highlighted, and **Show move** reveals the full move.
+     **Quiz mode** hides the prompts so you can test yourself.
+
+  The voice uses the browser's built-in speech (Web Speech API): free, offline and private. Settings has a voice
+  picker, a speed control and a preview button. Captions highlight the sentence being spoken, and the coach can be
+  muted at any time.
+- **Light and dark mode**: follows your system by default; switch with the sun/moon button or in Settings.
 - **Board** with rank and file coordinates (a–h, 1–8), drag-and-drop or click-to-move, legal-move dots and
   last-move highlights.
 - **Two board themes**: Green (green and cream) and Brown wood (brown and tan).

@@ -1,7 +1,8 @@
 // Lesson data for The Chess Pal.
 //
 // Each lesson walks through one well-known opening line.
-//   side:  'w' or 'b', the colour the student plays.
+//   side:    'w' or 'b', the colour the student plays.
+//   history: a short background story, read by the coach in the welcome step
 //   moves: the main line, in order. Every move has
 //     san:    the move in Standard Algebraic Notation
 //     prompt: (student moves only) a nudge shown before the student moves
@@ -19,6 +20,8 @@ export const OPENINGS = [
     family: 'Open games (1.e4 e5)',
     summary:
       'One of the oldest and most respected openings. White develops quickly and puts pressure on the knight that defends Black’s e5 pawn.',
+    history:
+      "It is named after Ruy López de Segura, a Spanish priest who analysed it in his chess book of 1561. Because White keeps squeezing Black for many moves, players nicknamed it the Spanish Torture, and it has appeared in almost every world championship match.",
     ideas: [
       'Control the centre with pawns on e4 (and later d4).',
       'Pressure the c6 knight, which guards e5.',
@@ -52,6 +55,8 @@ export const OPENINGS = [
     family: 'Open games (1.e4 e5)',
     summary:
       'A classic opening where White aims the bishop at f7, the weakest square in Black’s camp. Great for learning fast development.',
+    history:
+      "It is one of the oldest recorded openings, studied by Italian masters such as Gioachino Greco in the early 1600s. The name Giuoco Piano means the quiet game, but it can lead to sharp attacks against the f7 square.",
     ideas: [
       'Develop knights before bishops and castle quickly.',
       'Point the bishop at f7.',
@@ -81,6 +86,8 @@ export const OPENINGS = [
     family: 'Semi-open games (1.e4, not 1…e5)',
     summary:
       'The most popular answer to 1.e4. Black fights for the centre from the side with the c-pawn, leading to sharp, unbalanced games. This lesson follows the famous Najdorf.',
+    history:
+      "Italian players were already analysing it in the late 1500s, and today it is the most popular reply to 1.e4 at every level. The Najdorf, named after the grandmaster Miguel Najdorf, was a favourite weapon of Bobby Fischer and Garry Kasparov.",
     ideas: [
       'Trade the c-pawn for White’s d-pawn to get an extra central pawn.',
       'Use the half-open c-file for counterplay.',
@@ -108,6 +115,8 @@ export const OPENINGS = [
     family: 'Semi-open games (1.e4, not 1…e5)',
     summary:
       'A solid defence where Black builds a pawn chain and later strikes at White’s centre with …c5 and …f6.',
+    history:
+      "It takes its name from a correspondence match in 1834, where the Paris team used it to beat London. It is famous for its locked pawn chains and long strategic battles.",
     ideas: [
       'Play …e6 and …d5 to challenge e4 at once.',
       'Attack the base of White’s pawn chain (d4) with …c5.',
@@ -135,6 +144,8 @@ export const OPENINGS = [
     family: 'Semi-open games (1.e4, not 1…e5)',
     summary:
       'A rock-solid defence. Like the French, Black challenges e4 with …d5, but supports it with the c-pawn so the light-squared bishop can come out.',
+    history:
+      "It is named after Horatio Caro and Marcus Kann, who analysed it in the 1880s. World champions such as Capablanca, Botvinnik and Karpov trusted it because it is so hard to break down.",
     ideas: [
       'Support …d5 with …c6.',
       'Develop the light-squared bishop before playing …e6.',
@@ -166,6 +177,8 @@ export const OPENINGS = [
     family: 'Closed games (1.d4 d5)',
     summary:
       'White offers the c-pawn to lure Black’s d-pawn away from the centre. In the Declined line Black keeps a strong point on d5.',
+    history:
+      "It was already mentioned in a chess manuscript from around 1490, and it became the main battleground of world championship chess in the 1920s and 1930s. Today many people know the name from the television series The Queen’s Gambit.",
     ideas: [
       'Use c4 to pressure Black’s d5 pawn.',
       'Develop the knights and pin with Bg5.',
@@ -195,6 +208,8 @@ export const OPENINGS = [
     family: 'Indian defences (1.d4 Nf6)',
     summary:
       'A fighting defence. Black lets White build a big centre, then attacks it later with …e5 or …c5, with the bishop on g7 lurking.',
+    history:
+      "Soviet players such as David Bronstein turned it into a serious weapon in the 1940s and 1950s. Later, Bobby Fischer and Garry Kasparov used it to win many famous attacking games.",
     ideas: [
       'Fianchetto the dark-squared bishop on g7.',
       'Castle early, then strike with …e5.',
@@ -224,6 +239,8 @@ export const OPENINGS = [
     family: 'Flank openings',
     summary:
       'White starts with the c-pawn and controls d5 from the side. It often feels like a Sicilian with colours reversed.',
+    history:
+      "It got its name after the English champion Howard Staunton played it against Saint-Amant in 1843. Modern champions from Botvinnik to Carlsen have used it for its quiet, flexible positions.",
     ideas: [
       'Control d5 with c4, Nc3 and a bishop on g2.',
       'Fianchetto the king’s bishop.',
@@ -251,6 +268,8 @@ export const OPENINGS = [
     family: 'Semi-open games (1.e4, not 1…e5)',
     summary:
       'Black challenges e4 straight away with …d5. The queen comes out early, but finds a safe home on a5.',
+    history:
+      "It is one of the oldest recorded defences, appearing in a game from Valencia in 1475. Scandinavian masters analysed it in the 1800s, and Magnus Carlsen has played it in top events.",
     ideas: [
       'Hit e4 on move one.',
       'After Nc3, move the queen to a5.',
@@ -280,6 +299,8 @@ export const OPENINGS = [
     family: 'Semi-open games (1.e4, not 1…e5)',
     summary:
       'A flexible “hypermodern” defence. Black lets White take the centre, then attacks it with pieces and pawns.',
+    history:
+      "It is named after the Slovenian grandmaster Vasja Pirc. It became popular in the 1960s as part of the hypermodern idea: control the centre with pieces from a distance instead of occupying it with pawns.",
     ideas: [
       'Allow White a big centre, then undermine it.',
       'Fianchetto the dark-squared bishop.',
@@ -309,6 +330,8 @@ export const OPENINGS = [
     family: 'Indian defences (1.d4 Nf6)',
     summary:
       'Named after Aron Nimzowitsch. Black pins the c3 knight to stop White from playing e4, and is happy to trade bishop for knight.',
+    history:
+      "It is named after Aron Nimzowitsch, one of the founders of hypermodern chess in the 1910s and 1920s. It is considered one of the soundest defences against 1.d4 and is a favourite of many world champions.",
     ideas: [
       'Pin the c3 knight with …Bb4.',
       'Control e4 with pieces.',
@@ -338,6 +361,8 @@ export const OPENINGS = [
     family: 'Closed games (1.d4 d5)',
     summary:
       'A solid reply to the Queen’s Gambit. Black supports d5 with …c6 and keeps the light-squared bishop free.',
+    history:
+      "It was developed by players from Slavic countries in the early 1900s and became a regular guest in the world championship matches between Alekhine and Euwe in the 1930s. It is still one of the most reliable answers to the Queen’s Gambit.",
     ideas: [
       'Defend d5 with …c6.',
       'Develop the c8 bishop to f5 or g4.',
@@ -365,6 +390,8 @@ export const OPENINGS = [
     family: 'Open games (1.e4 e5)',
     summary:
       'Instead of defending e5, Black counter-attacks e4. Very solid, and it hides a classic trap for the careless.',
+    history:
+      "It is named after Alexander Petrov, the leading Russian player of the early 1800s, which is why it is also called the Russian Defence. Grandmasters such as Karpov, Kramnik and Caruana have relied on it for its solidity.",
     ideas: [
       'Answer Nf3 with …Nf6, counter-attacking e4.',
       'Do not copy White blindly after Nxe5: kick the knight first with …d6.',
@@ -394,6 +421,8 @@ export const OPENINGS = [
     family: 'Open games (1.e4 e5)',
     summary:
       'Both sides develop their knights first. Simple, logical and a great opening for learning development principles.',
+    history:
+      "It was very popular in the 1800s and early 1900s. It is a perfect opening for learning the basic principles: develop the knights, then the bishops, and castle.",
     ideas: [
       'Knights before bishops.',
       'Develop every piece once before moving one twice.',
@@ -423,6 +452,8 @@ export const OPENINGS = [
     family: 'Open games (1.e4 e5)',
     summary:
       'White opens the centre at once with d4. A direct, active opening loved by Garry Kasparov.',
+    history:
+      "It is named after a correspondence match in 1824 between Edinburgh and London. Garry Kasparov brought it back to the top level when he played it in his 1990 world championship match against Karpov.",
     ideas: [
       'Strike with d4 on move three.',
       'Centralise the knight on d4.',
@@ -452,6 +483,8 @@ export const OPENINGS = [
     family: 'Open games (1.e4 e5)',
     summary:
       'White develops the queen’s knight first and keeps the option of an f4 pawn break, like a slower King’s Gambit.',
+    history:
+      "It is named after the Viennese players who analysed it in the mid 1800s. It is a flexible weapon that can turn quiet or very sharp, depending on when White pushes f4.",
     ideas: [
       'Play Nc3 before Nf3 so the f-pawn stays free.',
       'Aim the bishop at f7.',
@@ -480,6 +513,8 @@ export const OPENINGS = [
     family: 'Open games (1.e4 e5)',
     summary:
       'A romantic, attacking opening. White offers the f-pawn to open the f-file and build a big centre.',
+    history:
+      "Ruy López already wrote about it in 1561, and it was the favourite opening of the romantic era of the 1800s. The famous Immortal Game between Anderssen and Kieseritzky in 1851 began with the King’s Gambit.",
     ideas: [
       'Sacrifice the f-pawn for fast development.',
       'Use the half-open f-file against f7.',
@@ -509,6 +544,8 @@ export const OPENINGS = [
     family: 'Queen’s pawn games',
     summary:
       'A reliable “system” opening. White sets up the same solid structure against almost anything: d4, Bf4, e3, Nf3, c3, Nbd2.',
+    history:
+      "It takes its name from the London tournament of 1922, where it was played several times. Grandmasters such as Magnus Carlsen made it popular again, and today it is one of the most common openings at club level.",
     ideas: [
       'Get the dark-squared bishop out to f4 before playing e3.',
       'Build the pawn triangle c3–d4–e3.',
@@ -541,6 +578,8 @@ export const OPENINGS = [
     family: 'Flank openings',
     summary:
       'Named after Pal Benko (not the Benko Gambit). White fianchettoes the king’s bishop first and keeps every option open.',
+    history:
+      "It is named after the grandmaster Pal Benko, who played 1.g3 at the 1962 Candidates tournament and used it to beat both Bobby Fischer and Mikhail Tal.",
     ideas: [
       'Play g3 and Bg2 to control the long diagonal.',
       'Castle quickly.',
@@ -568,6 +607,8 @@ export const OPENINGS = [
     family: 'Flank openings',
     summary:
       'Named after Henry Bird. White starts with the f-pawn to control e5, often followed by a queenside fianchetto.',
+    history:
+      "It is named after the English master Henry Bird, who played it in the late 1800s. It is an unusual but solid way to fight for the e5 square.",
     ideas: [
       'Control e5 with f4, Nf3 and a bishop on b2.',
       'Fianchetto the queen’s bishop.',

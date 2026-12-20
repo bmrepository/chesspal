@@ -1,4 +1,4 @@
-import { useMemo, useRef, useState } from 'react'
+import { useId, useMemo, useRef, useState } from 'react'
 import { Chess } from 'chess.js'
 import { THEMES } from '../lib/themes.js'
 
@@ -29,7 +29,8 @@ const FILES = ['a', 'b', 'c', 'd', 'e', 'f', 'g', 'h']
  *   showCoords   draw a–h and 1–8 on the board edge
  *   dests        Map<square, square[]> of moves the user may try; empty = not interactive
  *   onMove       (from, to) => void, called when the user drops or clicks a piece on a destination
- *   lastMove     { from, to } to highlight
+ *   lastMove     { from, to, animate? } to highlight; animate slides the piece from `from` to `to`
+ *   arrows       [{ from, to }] arrows drawn over the board (used by the coach)
  *   hint         { from, to? } to highlight as a hint
  *   size         'full' (default) or 'mini' (thumbnails, no interaction)
  */
@@ -42,6 +43,7 @@ export default function Board({
   onMove,
   lastMove,
   hint,
+  arrows = [],
   size = 'full',
   label,
 }) {
@@ -49,6 +51,7 @@ export default function Board({
   const boardRef = useRef(null)
   const [selected, setSelected] = useState(null)
   const [drag, setDrag] = useState(null) // { from, x, y, wasSelected }
+  const markerId = 'arrowhead-' + useId().replace(/[^\w-]/g, '')
 
   const { squares, checkSquare } = useMemo(() => {
     const chess = new Chess(fen)
@@ -132,6 +135,19 @@ export default function Board({
 
   const sqSize = 100 / 8
 
+  // Display column/row (0–7, top-left origin) for a square, given the orientation.
+  function displayPos(square) {
+    const f = FILES.indexOf(square[0])
+    const r = Number(square[1])
+    return orientation === 'w' ? { col: f, row: 8 - r } : { col: 7 - f, row: r - 1 }
+  }
+  let slide = null
+  if (lastMove?.animate) {
+    const a = displayPos(lastMove.from)
+    const b = displayPos(lastMove.to)
+    slide = { square: lastMove.to, dx: a.col - b.col, dy: a.row - b.row }
+  }
+
   return (
     <div
       ref={boardRef}
@@ -181,17 +197,46 @@ export default function Board({
             )}
             {piece && (
               <img
-                className="piece"
+                key={slide?.square === square ? fen : 'still'}
+                className={`piece ${slide?.square === square ? 'piece-slide' : ''}`}
                 src={PIECE_IMG[piece.color + piece.type]}
                 alt=""
                 draggable={false}
-                style={dragging ? { opacity: 0.35 } : undefined}
+                style={
+                  dragging
+                    ? { opacity: 0.35 }
+                    : slide?.square === square
+                      ? { '--dx': slide.dx, '--dy': slide.dy }
+                      : undefined
+                }
               />
             )}
             {isTarget && <div className={piece ? 'sq-capture' : 'sq-dot'} />}
           </div>
         )
       })}
+      {arrows.length > 0 && (
+        <svg className="arrows" viewBox="0 0 8 8" aria-hidden="true">
+          <defs>
+            <marker id={markerId} markerWidth="3" markerHeight="3" refX="1.6" refY="1.5" orient="auto" markerUnits="strokeWidth">
+              <path d="M0,0 L3,1.5 L0,3 z" fill="currentColor" />
+            </marker>
+          </defs>
+          {arrows.map(({ from, to }) => {
+            const a = displayPos(from)
+            const b = displayPos(to)
+            const x1 = a.col + 0.5
+            const y1 = a.row + 0.5
+            const len = Math.hypot(b.col - a.col, b.row - a.row)
+            const k = (len - 0.35) / len
+            const x2 = x1 + (b.col - a.col) * k
+            const y2 = y1 + (b.row - a.row) * k
+            return (
+              <line key={from + to} x1={x1} y1={y1} x2={x2} y2={y2} strokeWidth="0.2" stroke="currentColor" strokeLinecap="round" markerEnd={`url(#${markerId})`} />
+            )
+          })}
+        </svg>
+      )}
       {drag && drag.moved && (() => {
         const p = squares.find((s) => s.square === drag.from)?.piece
         if (!p) return null

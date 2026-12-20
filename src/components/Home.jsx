@@ -26,8 +26,8 @@ export default function Home({ username, settings, completed }) {
           <p className="eyebrow">Welcome, {username}</p>
           <h1>Learn chess openings by playing them.</h1>
           <p className="lead">
-            The Chess Pal is a free, open-source chess coach in your browser. Pick an opening, play the moves, and get an
-            explanation for every one. No sign-up, nothing to install.
+            The Chess Pal is a free, open-source chess coach in your browser. Pick an opening, watch your coach demonstrate it,
+            then play it yourself with spoken guidance. No sign-up, nothing to install.
           </p>
           <div className="row">
             <a className="btn btn-primary btn-lg" href={`#/lessons/${nextLesson.id}`}>
@@ -58,8 +58,8 @@ export default function Home({ username, settings, completed }) {
 
       <ul className="features">
         <li className="card">
-          <h2>♞ Guided practice</h2>
-          <p className="small">Your coach prompts each move, explains the idea behind it, and corrects you if you go off track.</p>
+          <h2>♞ A voice coach</h2>
+          <p className="small">Pal welcomes you, tells the story of each opening, demonstrates the moves on the board, then coaches you while you play.</p>
         </li>
         <li className="card">
           <h2>♜ {OPENINGS.length} classic openings</h2>

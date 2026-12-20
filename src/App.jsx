@@ -1,4 +1,4 @@
-import { useCallback } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import Home from './components/Home.jsx'
 import LessonList from './components/LessonList.jsx'
 import LessonPlayer from './components/LessonPlayer.jsx'
@@ -9,7 +9,21 @@ import { useStoredState } from './lib/storage.js'
 import { randomUsername } from './lib/username.js'
 import { DEFAULT_THEME, THEMES } from './lib/themes.js'
 
-const DEFAULT_SETTINGS = { theme: DEFAULT_THEME, showCoords: true }
+const DEFAULT_VOICE = { enabled: true, voiceURI: null, rate: 1 }
+const DEFAULT_SETTINGS = { theme: DEFAULT_THEME, showCoords: true, appearance: 'system', voice: DEFAULT_VOICE }
+
+function useSystemDark() {
+  const query = '(prefers-color-scheme: dark)'
+  const [dark, setDark] = useState(() => window.matchMedia?.(query).matches ?? true)
+  useEffect(() => {
+    const mq = window.matchMedia?.(query)
+    if (!mq) return
+    const onChange = (e) => setDark(e.matches)
+    mq.addEventListener('change', onChange)
+    return () => mq.removeEventListener('change', onChange)
+  }, [])
+  return dark
+}
 
 export default function App() {
   const route = useRoute()
@@ -18,7 +32,16 @@ export default function App() {
   const [completed, setCompleted] = useStoredState('completed', {})
 
   const settings = { ...DEFAULT_SETTINGS, ...storedSettings }
+  settings.voice = { ...DEFAULT_VOICE, ...storedSettings.voice }
   if (!THEMES[settings.theme]) settings.theme = DEFAULT_THEME
+
+  const systemDark = useSystemDark()
+  const mode = settings.appearance === 'light' || settings.appearance === 'dark' ? settings.appearance : systemDark ? 'dark' : 'light'
+  useEffect(() => {
+    document.documentElement.dataset.mode = mode
+    document.querySelector('meta[name="theme-color"]')?.setAttribute('content', mode === 'dark' ? '#312e2b' : '#f7f5f1')
+  }, [mode])
+  const toggleMode = () => setSettings({ ...settings, appearance: mode === 'dark' ? 'light' : 'dark' })
 
   const markComplete = useCallback(
     (id) => setCompleted((c) => (c[id] ? c : { ...c, [id]: true })),
@@ -34,7 +57,9 @@ export default function App() {
       <LessonPlayer
         key={opening.id}
         opening={opening}
+        username={username}
         settings={settings}
+        setSettings={setSettings}
         completed={!!completed[opening.id]}
         onComplete={markComplete}
       />
@@ -70,6 +95,19 @@ export default function App() {
             </a>
           ))}
         </nav>
+        <button
+          type="button"
+          className="mode-toggle"
+          onClick={toggleMode}
+          aria-label={mode === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'}
+          title={mode === 'dark' ? 'Light mode' : 'Dark mode'}
+        >
+          {mode === 'dark' ? (
+            <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><circle cx="12" cy="12" r="4.5" fill="currentColor" /><g stroke="currentColor" strokeWidth="2" strokeLinecap="round"><path d="M12 2v2.5M12 19.5V22M2 12h2.5M19.5 12H22M4.9 4.9l1.8 1.8M17.3 17.3l1.8 1.8M4.9 19.1l1.8-1.8M17.3 6.7l1.8-1.8" /></g></svg>
+          ) : (
+            <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M20.5 14.5A8.5 8.5 0 0 1 9.5 3.5a8.5 8.5 0 1 0 11 11z" fill="currentColor" /></svg>
+          )}
+        </button>
         <a className="user-chip" href="#/settings" title="Change your name">
           <span aria-hidden="true">♟</span> {username}
         </a>

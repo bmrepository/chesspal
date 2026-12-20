@@ -18,7 +18,8 @@ describe('opening lessons', () => {
         }
       })
 
-      it('has a prompt for every student move and a note for every move', () => {
+      it("has a history, a prompt for every student move and a note for every move", () => {
+        expect(opening.history).toBeTruthy()
         opening.moves.forEach((m, i) => {
           const mover = i % 2 === 0 ? 'w' : 'b'
           expect(m.note, `${opening.id} move ${i}`).toBeTruthy()
