@@ -47,7 +47,7 @@ export default [
     exercises: [
       {
         fen: '8/8/8/8/8/7k/1P6/6K1 w - - 0 1',
-        intro: 'After b4, the square runs from b4 to e4 and up to b8 and e8. Black’s king on h3 is far outside it.',
+        intro: 'After b4, picture a square with corners on b4, f4, f8 and b8. Black’s king on h3 can’t step inside it.',
         moves: [
           { san: 'b4', prompt: 'Push the pawn two squares.', note: 'Black’s king can’t reach the square.' },
           { san: 'Kg4', note: 'The king chases.' },
@@ -78,7 +78,7 @@ export default [
     exercises: [
       {
         fen: '1K1k4/1P6/8/8/8/8/r7/2R5 w - - 0 1',
-        intro: 'Your pawn is about to queen, but your own king is in the way, and Black’s rook is ready to check.',
+        intro: 'Your pawn is one step from promotion, but your own king is in the way, and Black’s rook is ready to check.',
         moves: [
           { san: 'Rd1+', prompt: 'Drive the black king away from the pawn with a check.', note: 'The king is pushed further from the pawn.' },
           { san: 'Ke7', note: 'Black’s king steps aside.' },
@@ -92,7 +92,7 @@ export default [
           { san: 'Rc1+', note: 'Black keeps checking.' },
           { san: 'Kb5', prompt: 'Step to b5.', note: 'One more check is coming.' },
           { san: 'Rb1+', note: 'Check.' },
-          { san: 'Rb4', prompt: 'Block the check with your rook. The bridge is built.', note: 'No more checks. The pawn will queen.' },
+          { san: 'Rb4', prompt: 'Block the check with your rook. The bridge is built.', note: 'No more checks. Nothing can stop the pawn now.' },
         ],
       },
     ],

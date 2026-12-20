@@ -75,12 +75,14 @@ p { margin: 0 0 0.8em; }
 }
 .mode-toggle:hover { background: var(--hover); }
 .nav { margin-right: 0.25rem; }
+.voice-toggle + .mode-toggle { margin-left: -0.5rem; }
 .user-chip:hover { background: var(--hover); }
 @media (max-width: 640px) {
   .topbar { flex-wrap: wrap; gap: 0.5rem; }
   .brand span { display: none; }
   .nav { margin-left: 0; order: 3; width: 100%; justify-content: space-around; }
-  .mode-toggle { margin-left: auto; }
+  .mode-toggle { margin-left: 0; }
+  .voice-toggle { margin-left: auto; }
 }
 
 .footer { text-align: center; padding: 1rem; padding-bottom: max(1rem, env(safe-area-inset-bottom)); }
@@ -231,6 +233,10 @@ p { margin: 0 0 0.8em; }
 .coach-actions { margin-left: auto; display: flex; gap: 0.15rem; }
 .icon-btn { border: 0; background: transparent; color: var(--text); cursor: pointer; border-radius: 6px; width: 32px; height: 32px; font-size: 1rem; }
 .icon-btn:hover { background: var(--bg-3); }
+.voice-pill { display: inline-flex; align-items: center; gap: 0.3rem; border: 1px solid var(--border); background: var(--bg-2, transparent); color: var(--text); cursor: pointer; border-radius: 999px; padding: 0.2rem 0.65rem; font: inherit; font-size: 0.82rem; font-weight: 600; }
+.voice-pill:hover { background: var(--bg-3); }
+.voice-pill.is-muted { color: var(--muted); }
+.voice-toggle.is-muted { color: var(--muted); }
 .coach-text { position: relative; margin: 0; font-size: 1.02rem; line-height: 1.55; max-height: 13.5em; overflow-y: auto; }
 .coach-text span { transition: color 0.2s, background-color 0.2s; border-radius: 4px; }
 .is-speaking .coach-text span { color: var(--muted); }

@@ -18,6 +18,10 @@ describe('coach script', () => {
     }
   })
 
+  it('never talks about legal or illegal moves', () => {
+    for (const line of allLines(LESSONS)) expect(line).not.toMatch(/\b(il)?legal(ly)?\b/i)
+  })
+
   it('has no clip key collisions', () => {
     const byKey = new Map()
     for (const line of allLines(LESSONS)) {
