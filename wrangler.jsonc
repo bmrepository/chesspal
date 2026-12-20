@@ -1,0 +1,13 @@
+// Cloudflare Workers static-assets config, the same setup as LIFT.
+// "assets.directory" is the build output folder.
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "chesspal",
+  "compatibility_date": "2026-12-20",
+  "assets": {
+    "directory": "./dist",
+    // Unknown paths load the app instead of a 404.
+    "not_found_handling": "single-page-application"
+  },
+  "workers_dev": true
+}
