@@ -3,17 +3,16 @@
 
 export default [
   {
-    id: 'basics-rook-bishop',
-    name: 'The rook and the bishop',
-    subtitle: 'Straight lines and diagonals',
+    id: 'basics-rook',
+    name: 'The rook',
+    subtitle: 'Straight lines',
     side: 'w',
-    summary: 'Meet the long-range pieces. The rook moves in straight lines and the bishop moves diagonally.',
+    summary: 'Meet the rook, a long-range piece that moves in straight lines.',
     history:
-      'The rook and the bishop are long-range pieces: they can travel as far as they like, as long as nothing is in the way. A rook is worth about five pawns, and a bishop about three.',
+      'The rook is a long-range piece: it can travel as far as it likes, as long as nothing is in the way. It is worth about five pawns.',
     ideas: [
       'The rook moves any number of squares up, down, left or right.',
-      'The bishop moves any number of squares diagonally.',
-      'Neither piece can jump over other pieces.',
+      'It cannot jump over other pieces.',
     ],
     exercises: [
       {
@@ -28,6 +27,22 @@ export default [
           { san: 'Re2', prompt: 'Bring the rook straight back down to e2.', note: 'Up, down, left or right: that is all a rook needs.' },
         ],
       },
+    ],
+  },
+  {
+    id: 'basics-bishop',
+    name: 'The bishop',
+    subtitle: 'Diagonals',
+    side: 'w',
+    summary: 'Meet the bishop, a long-range piece that moves diagonally.',
+    history:
+      'The bishop is a long-range piece too: it can travel as far as it likes along a diagonal, as long as nothing is in the way. It is worth about three pawns.',
+    ideas: [
+      'The bishop moves any number of squares diagonally.',
+      'It cannot jump over other pieces.',
+      'A bishop stays on squares of one colour for the whole game.',
+    ],
+    exercises: [
       {
         title: 'The bishop',
         fen: '7k/8/8/8/8/8/8/2B1K3 w - - 0 1',
@@ -255,7 +270,7 @@ export default [
         moves: [
           { san: 'f3', note: 'White weakens the diagonal to the king.' },
           { san: 'e5', prompt: 'Open a path for your queen by pushing your king’s pawn two squares.', note: 'Now your queen can move along the diagonal to h4.' },
-          { san: 'g4', note: 'A terrible mistake. The diagonal to White’s king is wide open.' },
+          { san: 'g4', note: 'Oops! Now the diagonal to White’s king is wide open.' },
           { san: 'Qh4#', prompt: 'Move your queen to h4. It is checkmate!', note: 'Checkmate! This is the Fool’s Mate, the shortest possible game of chess.' },
         ],
       },

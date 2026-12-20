@@ -1,6 +1,7 @@
 import { useEffect, useRef } from 'react'
 import { splitSentences } from '../lib/speech.js'
 import knight from '../assets/pieces/ln.svg'
+import { SpeakerIcon } from './SpeakerIcon.jsx'
 
 /**
  * The coach "Pal": an avatar and a caption bubble. While the coach talks, the avatar
@@ -35,13 +36,14 @@ export default function Coach({ title, text, sentence = -1, speaking, voiceOn, o
             )}
             <button
               type="button"
-              className="icon-btn"
+              className={`voice-pill ${voiceOn ? '' : 'is-muted'}`}
               onClick={onToggleVoice}
-              title={voiceOn ? 'Mute the coach' : 'Turn the coach voice on'}
-              aria-label={voiceOn ? 'Mute the coach' : 'Turn the coach voice on'}
-              aria-pressed={voiceOn}
+              title={voiceOn ? 'Mute Pal’s voice. Captions keep going. (M)' : 'Turn Pal’s voice back on (M)'}
+              aria-label={voiceOn ? 'Mute Pal’s voice' : 'Unmute Pal’s voice'}
+              aria-pressed={!voiceOn}
             >
-              {voiceOn ? '🔊' : '🔇'}
+              <SpeakerIcon on={voiceOn} size={16} />
+              <span>{voiceOn ? 'Voice on' : 'Muted'}</span>
             </button>
           </span>
         </div>

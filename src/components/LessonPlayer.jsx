@@ -4,12 +4,13 @@ import Board from './Board.jsx'
 import Coach from './Coach.jsx'
 import { LESSONS, sectionOf } from '../data/lessons/index.js'
 import { navigate } from '../lib/route.js'
-import { hushCurrent, primeAudio, say, splitSentences, stopSpeaking } from '../lib/speech.js'
+import { primeAudio, say, splitSentences, stopSpeaking } from '../lib/speech.js'
 import {
   HINT_TEXT,
   NEXT_EXERCISE,
   PRAISE,
   QUIZ_PROMPT,
+  pick,
   colourName,
   demoOutro,
   demoPrefix,
@@ -22,7 +23,6 @@ import {
 } from '../lib/script.js'
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms))
-const praise = () => PRAISE[Math.floor(Math.random() * PRAISE.length)]
 
 function legalDests(fen) {
   const map = new Map()
@@ -55,7 +55,7 @@ function buildLine(ex) {
  *   3. Practice: the student plays their side of each practice exercise (or solves the puzzles);
  *      the coach plays the other side and corrects mistakes.
  */
-export default function LessonPlayer({ lesson, username, settings, setSettings, onComplete, completed }) {
+export default function LessonPlayer({ lesson, username, settings, onToggleVoice, onComplete, completed }) {
   const lines = useMemo(() => lesson.exercises.map(buildLine), [lesson])
   const demoIdx = useMemo(() => lesson.exercises.flatMap((e, i) => (e.mode !== 'practice' ? [i] : [])), [lesson])
   const practiceIdx = useMemo(() => lesson.exercises.flatMap((e, i) => (e.mode !== 'demo' ? [i] : [])), [lesson])
@@ -202,7 +202,7 @@ export default function LessonPlayer({ lesson, username, settings, setSettings, 
   exerciseDone.current = async (e, run) => {
     const k = practiceIdx.indexOf(e)
     if (k + 1 >= practiceIdx.length) return finish(run)
-    const ok = await narrate('Well done', NEXT_EXERCISE)
+    const ok = await narrate('Well done', pick(NEXT_EXERCISE))
     if (!ok || !alive(run)) return
     await sleep(300)
     if (alive(run)) startExercise(k + 1, run)
@@ -343,7 +343,7 @@ export default function LessonPlayer({ lesson, username, settings, setSettings, 
       setArrows([])
       setWrongTries(0)
       setLog((l) => [...l, { kind: 'you', label: moveLabel(fen, played.san), text: ex.moves[at].note }])
-      await narrate('Correct', praise())
+      await narrate('Nice!', pick(PRAISE))
       if (!alive(run)) return
       if (isLast) exerciseDone.current(exIndex, run)
       else opponentTurn(exIndex, at + 1, run)
@@ -353,7 +353,7 @@ export default function LessonPlayer({ lesson, username, settings, setSettings, 
       const text = wrongText(lesson, tries)
       setLog((l) => [...l, { kind: 'wrong', label: played.san, text }])
       if (tries >= 2) setHint({ from: expected.from })
-      narrate('Not quite', quizRef.current ? text : `${text} ${ex.moves[ply].prompt}`)
+      narrate('Try again', quizRef.current ? text : `${text} ${ex.moves[ply].prompt}`)
     }
   }
 
@@ -376,12 +376,6 @@ export default function LessonPlayer({ lesson, username, settings, setSettings, 
     const el = logRef.current
     if (el) el.scrollTop = el.scrollHeight
   }, [log])
-
-  function toggleVoice() {
-    const enabled = !settings.voice.enabled
-    if (!enabled) hushCurrent()
-    setSettings({ ...settings, voice: { ...settings.voice, enabled } })
-  }
 
   function replay() {
     if (phase === 'demo') pauseDemo()
@@ -412,7 +406,7 @@ export default function LessonPlayer({ lesson, username, settings, setSettings, 
           sentence={sentence}
           speaking={speaking}
           voiceOn={settings.voice.enabled}
-          onToggleVoice={toggleVoice}
+          onToggleVoice={onToggleVoice}
           onReplay={started ? replay : undefined}
         />
         {!started && (

@@ -79,7 +79,7 @@ export function useVoices() {
   return voices
 }
 
-// ---- Pre-recorded coach voice ("Pal", Kokoro voice bf_emma) ----
+// ---- Pre-recorded coach voice ("Pal", Kokoro voice af_heart) ----
 // scripts/render-voice.mjs records every sentence of src/lib/script.js and lists the
 // files in src/data/voice-manifest.json. Clips are found by a hash of the spoken words.
 

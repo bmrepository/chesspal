@@ -15,13 +15,15 @@ It is a progressive web app (PWA), so you can install it to your home screen or 
      **Quiz mode** hides the prompts so you can test yourself.
 
   Pal's voice is pre-recorded with [Kokoro](https://huggingface.co/hexgrad/Kokoro-82M), an open-source
-  (Apache 2.0) text-to-speech model, using its British English voice `bf_emma`. The clips ship with the app in
-  `public/voice/emma/` and are cached for offline use once played. Lines that would include the player's name
+  (Apache 2.0) text-to-speech model, using its full-quality American English voice `af_heart` (British voices
+  pronounce "pawn" exactly like "porn"). The clips ship with the app in `public/voice/heart/` and are cached for
+  offline use once played. Lines that would include the player's name
   are recorded without it (the caption still shows the name). Settings can switch to the device's own voices
   (Web Speech API), change the speed and preview the voice. Captions highlight the sentence being spoken, and the
-  coach can be muted at any time.
+  coach can be muted at any time with the speaker button in the top bar or in Pal's bubble (or the M key). The
+  choice is saved, and captions keep working while Pal is muted.
 - **Light and dark mode**: follows your system by default; switch with the sun/moon button or in Settings.
-- **Board** with rank and file coordinates (a–h, 1–8), drag-and-drop or click-to-move, legal-move dots and
+- **Board** with rank and file coordinates (a–h, 1–8), drag-and-drop or click-to-move, move dots and
   last-move highlights.
 - **Two board themes**: Green (green and cream) and Brown wood (brown and tan).
 - **No account**: you get a random name like `SwiftKnight482` on your first visit and can change it any time in
@@ -52,7 +54,9 @@ King's Gambit · London System · Benko Opening (1.g3, the King's Fianchetto, no
 Opening lines live in [`src/data/openings.js`](src/data/openings.js) and the other sections in
 [`src/data/lessons/`](src/data/lessons/). A lesson is a list of exercises, each with a starting position (FEN or
 moves from the start), the side the student plays and the moves with Pal's notes. The test suite checks that every
-line is legal, that every move has an explanation, and that every line Pal speaks has a recording.
+line is legal, that every move has an explanation, that every line Pal speaks has a recording, and that the
+narration matches the board: every piece Pal names must really be there, on the square and side it says
+([`tests/narration.js`](tests/narration.js)).
 
 ## Development
 

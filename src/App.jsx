@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import Home from './components/Home.jsx'
 import LessonList from './components/LessonList.jsx'
 import LessonPlayer from './components/LessonPlayer.jsx'
@@ -6,6 +6,8 @@ import Settings from './components/Settings.jsx'
 import { getLesson } from './data/lessons/index.js'
 import { useRoute } from './lib/route.js'
 import { useStoredState } from './lib/storage.js'
+import { hushCurrent } from './lib/speech.js'
+import { SpeakerIcon } from './components/SpeakerIcon.jsx'
 import { randomUsername } from './lib/username.js'
 import { DEFAULT_THEME, THEMES } from './lib/themes.js'
 
@@ -43,6 +45,26 @@ export default function App() {
   }, [mode])
   const toggleMode = () => setSettings({ ...settings, appearance: mode === 'dark' ? 'light' : 'dark' })
 
+  // The coach voice can be muted from anywhere; the choice is saved and kept on every visit.
+  // Captions keep working while the voice is off.
+  const voiceOn = settings.voice.enabled
+  const toggleVoice = () => {
+    if (voiceOn) hushCurrent()
+    setSettings({ ...settings, voice: { ...settings.voice, enabled: !voiceOn } })
+  }
+  const toggleVoiceRef = useRef(toggleVoice)
+  toggleVoiceRef.current = toggleVoice
+  useEffect(() => {
+    // Keyboard shortcut: M mutes or unmutes Pal (not while typing).
+    const onKey = (e) => {
+      if (e.key !== 'm' && e.key !== 'M') return
+      if (e.ctrlKey || e.metaKey || e.altKey || /^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName) || e.target.isContentEditable) return
+      toggleVoiceRef.current()
+    }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [])
+
   const markComplete = useCallback(
     (id) => setCompleted((c) => (c[id] ? c : { ...c, [id]: true })),
     [setCompleted],
@@ -59,7 +81,7 @@ export default function App() {
         lesson={lesson}
         username={username}
         settings={settings}
-        setSettings={setSettings}
+        onToggleVoice={toggleVoice}
         completed={!!completed[lesson.id]}
         onComplete={markComplete}
       />
@@ -95,6 +117,16 @@ export default function App() {
             </a>
           ))}
         </nav>
+        <button
+          type="button"
+          className={`mode-toggle voice-toggle ${voiceOn ? '' : 'is-muted'}`}
+          onClick={toggleVoice}
+          aria-pressed={!voiceOn}
+          aria-label={voiceOn ? 'Mute Pal’s voice' : 'Unmute Pal’s voice'}
+          title={voiceOn ? 'Mute Pal’s voice (M)' : 'Unmute Pal’s voice (M)'}
+        >
+          <SpeakerIcon on={voiceOn} />
+        </button>
         <button
           type="button"
           className="mode-toggle"

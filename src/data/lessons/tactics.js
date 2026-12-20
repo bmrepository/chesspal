@@ -59,7 +59,7 @@ export default [
     side: 'w',
     summary: 'A pin attacks a piece that cannot move without exposing a more valuable piece behind it.',
     history:
-      'Bishops, rooks and queens are the pinning pieces, because they attack along lines. A piece pinned to its king cannot legally move at all.',
+      'Bishops, rooks and queens are the pinning pieces, because they attack along lines. A piece pinned to its king is not allowed to move at all.',
     ideas: [
       'Line up your bishop, rook or queen with an enemy piece and a more valuable piece behind it.',
       'A piece pinned to the king cannot move.',

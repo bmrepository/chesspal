@@ -1,7 +1,7 @@
 // Records every line Pal can say (src/lib/script.js) with the Kokoro text-to-speech model,
 // and writes public/voice/<voice>/<key>.mp3 plus src/data/voice-manifest.json.
 //
-// Usage (needs ffmpeg on PATH; downloads the ~90 MB model on first run):
+// Usage (needs ffmpeg on PATH; downloads the ~330 MB full-quality model on first run):
 //   npm install --no-save kokoro-js
 //   npm run voice
 //
@@ -16,8 +16,10 @@ import { LESSONS } from '../src/data/lessons/index.js'
 import { allLines } from '../src/lib/script.js'
 import { clipKey, normalizeForKey, splitSentences, textToSpeech } from '../src/lib/speech.js'
 
-const VOICE = 'emma'
-const KOKORO_VOICE = 'bf_emma'
+// Pal's voice. American English, because British voices say "pawn" exactly like "porn".
+// Pass --voice=<kokoro voice> to try another, e.g. --voice=af_bella.
+const KOKORO_VOICE = process.argv.find((a) => a.startsWith('--voice='))?.slice(8) ?? 'af_heart'
+const VOICE = KOKORO_VOICE.replace(/^[ab][fm]_/, '')
 const force = process.argv.includes('--force')
 const outDir = new URL(`../public/voice/${VOICE}/`, import.meta.url).pathname
 const manifestPath = new URL('../src/data/voice-manifest.json', import.meta.url).pathname
@@ -42,7 +44,7 @@ console.log(`${sentences.size} sentences, ${todo.length} to record`)
 
 if (todo.length) {
   const { KokoroTTS } = await import('kokoro-js')
-  const tts = await KokoroTTS.from_pretrained('onnx-community/Kokoro-82M-v1.0-ONNX', { dtype: 'q8', device: 'cpu' })
+  const tts = await KokoroTTS.from_pretrained('onnx-community/Kokoro-82M-v1.0-ONNX', { dtype: 'fp32', device: 'cpu' })
   let n = 0
   for (const [key, s] of todo) {
     const audio = await tts.generate(textToSpeech(s), { voice: KOKORO_VOICE })
@@ -50,7 +52,7 @@ if (todo.length) {
     await audio.save(wav)
     // Mono MP3, trimmed of trailing silence, small enough to ship with the app.
     execFileSync('ffmpeg', ['-loglevel', 'error', '-y', '-i', wav, '-af', 'areverse,silenceremove=start_periods=1:start_threshold=-50dB,areverse',
-      '-ac', '1', '-codec:a', 'libmp3lame', '-b:a', '48k', join(outDir, `${key}.mp3`)])
+      '-ac', '1', '-codec:a', 'libmp3lame', '-b:a', '64k', join(outDir, `${key}.mp3`)])
     unlinkSync(wav)
     if (++n % 25 === 0) console.log(`${n}/${todo.length}`)
   }

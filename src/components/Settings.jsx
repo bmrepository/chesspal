@@ -57,6 +57,10 @@ export default function Settings({ settings, setSettings, username, setUsername 
           <input type="checkbox" checked={settings.voice.enabled} onChange={(e) => setVoice({ enabled: e.target.checked })} />
           Read lessons aloud
         </label>
+        <p className="small muted">
+          Turn this off to mute Pal for good. Your choice is saved, and the captions keep working. You can also mute with the
+          speaker button at the top of every page, or by pressing M.
+        </p>
         <div className="voice-source" role="radiogroup" aria-label="Voice">
           <label className={`source-option ${usePal ? 'active' : ''}`}>
             <input
@@ -68,7 +72,7 @@ export default function Settings({ settings, setSettings, username, setUsername 
             />
             <span>
               <strong>Pal (recommended)</strong>
-              <span className="small muted">A natural British voice recorded for every lesson. Works offline once heard.</span>
+              <span className="small muted">A warm, clear voice recorded for every lesson. Works offline once heard.</span>
             </span>
           </label>
           <label className={`source-option ${!usePal ? 'active' : ''}`}>
