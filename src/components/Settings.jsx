@@ -72,7 +72,7 @@ export default function Settings({ settings, setSettings, username, setUsername 
             />
             <span>
               <strong>Pal (recommended)</strong>
-              <span className="small muted">A natural British voice recorded for every lesson. Works offline once heard.</span>
+              <span className="small muted">A warm, clear voice recorded for every lesson. Works offline once heard.</span>
             </span>
           </label>
           <label className={`source-option ${!usePal ? 'active' : ''}`}>
