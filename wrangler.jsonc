@@ -9,5 +9,7 @@
     // Unknown paths load the app instead of a 404.
     "not_found_handling": "single-page-application"
   },
+  // The public address. bytesmade.com is a zone in the same Cloudflare account.
+  "routes": [{ "pattern": "chess.bytesmade.com", "custom_domain": true }],
   "workers_dev": true
 }
