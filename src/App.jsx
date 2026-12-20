@@ -9,7 +9,7 @@ import { useStoredState } from './lib/storage.js'
 import { randomUsername } from './lib/username.js'
 import { DEFAULT_THEME, THEMES } from './lib/themes.js'
 
-const DEFAULT_VOICE = { enabled: true, voiceURI: null, rate: 1 }
+const DEFAULT_VOICE = { enabled: true, source: 'pal', voiceURI: null, rate: 1 }
 const DEFAULT_SETTINGS = { theme: DEFAULT_THEME, showCoords: true, appearance: 'system', voice: DEFAULT_VOICE }
 
 function useSystemDark() {

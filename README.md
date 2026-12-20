@@ -13,9 +13,12 @@ It is a progressive web app (PWA), so you can install it to your home screen or 
      After two wrong tries the piece to move is highlighted, and **Show move** reveals the full move.
      **Quiz mode** hides the prompts so you can test yourself.
 
-  The voice uses the browser's built-in speech (Web Speech API): free, offline and private. Settings has a voice
-  picker, a speed control and a preview button. Captions highlight the sentence being spoken, and the coach can be
-  muted at any time.
+  Pal's voice is pre-recorded with [Kokoro](https://huggingface.co/hexgrad/Kokoro-82M), an open-source
+  (Apache 2.0) text-to-speech model, using its British English voice `bf_emma`. The clips ship with the app in
+  `public/voice/emma/` and are cached for offline use once played. Lines that would include the player's name
+  are recorded without it (the caption still shows the name). Settings can switch to the device's own voices
+  (Web Speech API), change the speed and preview the voice. Captions highlight the sentence being spoken, and the
+  coach can be muted at any time.
 - **Light and dark mode**: follows your system by default; switch with the sun/moon button or in Settings.
 - **Board** with rank and file coordinates (a–h, 1–8), drag-and-drop or click-to-move, legal-move dots and
   last-move highlights.
@@ -44,6 +47,18 @@ npm test          # run the tests (Vitest)
 npm run build     # production build in dist/
 npm run preview   # serve the production build (the service worker only runs here, not in dev)
 ```
+
+### Re-recording Pal's voice
+
+Everything the coach says comes from [`src/lib/script.js`](src/lib/script.js) and the lesson notes in
+[`src/data/openings.js`](src/data/openings.js). After changing any of that text, record the new lines:
+
+```bash
+npm install --no-save kokoro-js   # the TTS model runtime, kept out of the normal install
+npm run voice                     # needs ffmpeg; only new or changed sentences are recorded
+```
+
+The test suite fails if a line has no recording, so it is hard to forget.
 
 Built with [React](https://react.dev), [Vite](https://vite.dev), [chess.js](https://github.com/jhlywa/chess.js)
 for move legality, and [vite-plugin-pwa](https://vite-pwa-org.netlify.app) for the service worker and manifest.

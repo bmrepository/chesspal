@@ -24,6 +24,18 @@ export default defineConfig({
       },
       workbox: {
         globPatterns: ['**/*.{js,css,html,ico,png,svg}'],
+        // Pal's voice clips are cached the first time they play, so lessons you have heard work offline.
+        runtimeCaching: [
+          {
+            urlPattern: ({ url }) => url.pathname.includes('/voice/') && url.pathname.endsWith('.mp3'),
+            handler: 'CacheFirst',
+            options: {
+              cacheName: 'pal-voice',
+              cacheableResponse: { statuses: [0, 200] },
+              expiration: { maxEntries: 2000 },
+            },
+          },
+        ],
       },
     }),
   ],

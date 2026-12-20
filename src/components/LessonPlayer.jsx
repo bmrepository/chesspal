@@ -4,15 +4,23 @@ import Board from './Board.jsx'
 import Coach from './Coach.jsx'
 import { OPENINGS } from '../data/openings.js'
 import { navigate } from '../lib/route.js'
-import { hushCurrent, say, splitSentences, stopSpeaking } from '../lib/speech.js'
+import { hushCurrent, primeAudio, say, splitSentences, stopSpeaking } from '../lib/speech.js'
+import {
+  HINT_TEXT,
+  PRAISE,
+  QUIZ_PROMPT,
+  demoOutro,
+  demoPrefix,
+  finishText,
+  introText as buildIntro,
+  moveLabel,
+  moverName,
+  opponentPrefix,
+  showMoveText,
+  wrongText,
+} from '../lib/script.js'
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms))
-const PRAISE = ['Good move!', 'Nice!', 'Exactly right!', 'Well done!', 'Correct!', 'That’s the one!']
-
-function moveLabel(ply, san) {
-  const n = Math.floor(ply / 2) + 1
-  return ply % 2 === 0 ? `${n}.${san}` : `${n}…${san}`
-}
 
 function legalDests(fen) {
   const map = new Map()
@@ -39,7 +47,6 @@ export default function LessonPlayer({ opening, username, settings, setSettings,
   const total = opening.moves.length
   const sideName = opening.side === 'w' ? 'White' : 'Black'
   const otherName = opening.side === 'w' ? 'Black' : 'White'
-  const moverName = (i) => (i % 2 === 0 ? 'White' : 'Black')
   const isStudentPly = (i) => (i % 2 === 0 ? 'w' : 'b') === opening.side
 
   // Every position along the main line, so any step can be shown directly.
@@ -55,12 +62,7 @@ export default function LessonPlayer({ opening, username, settings, setSettings,
     return { fens, moves }
   }, [opening])
 
-  const introText = useMemo(
-    () =>
-      `Welcome, ${username}! I’m Pal, your chess coach. Today we’re learning the ${opening.name}. ${opening.history} ` +
-      `Here’s what to focus on. ${opening.ideas.join(' ')} First, watch me play the main line. Then it’s your turn to play it as ${sideName}.`,
-    [opening, username, sideName],
-  )
+  const introText = useMemo(() => buildIntro(opening, username), [opening, username])
 
   const [started, setStarted] = useState(false)
   const [phase, setPhase] = useState('intro') // intro | demo | practice | done
@@ -102,12 +104,16 @@ export default function LessonPlayer({ opening, username, settings, setSettings,
   )
 
   // Shows text in the coach bubble and reads it aloud. `prefix` is spoken before the text but not shown.
-  const narrate = useCallback(async (title, text, prefix) => {
-    setCaption({ title, text })
+  // `audioText` is the text without the player's name, used to find the pre-recorded clips.
+  const narrate = useCallback(async (title, text, prefix, audioText) => {
+    setCaption({ title, text, audioText })
     setSentence(0)
     setSpeaking(true)
     const offset = prefix ? splitSentences(prefix).length : 0
-    const ok = await say(prefix ? `${prefix} ${text}` : text, {
+    const join = (t) => (prefix ? `${prefix} ${t}` : t)
+    const ok = await say(join(text), {
+      audioText: audioText ? join(audioText) : undefined,
+      source: voiceRef.current.source,
       enabled: () => voiceRef.current.enabled,
       voiceURI: voiceRef.current.voiceURI,
       rate: voiceRef.current.rate,
@@ -128,10 +134,7 @@ export default function LessonPlayer({ opening, username, settings, setSettings,
       setPhase('done')
       onComplete?.(opening.id)
       if (!alive(run)) return
-      narrate(
-        'Lesson complete',
-        `Excellent work, ${username}! You played the whole ${opening.name}. Remember: ${opening.ideas.join(' ')} Try it again in quiz mode, or move on to the next opening.`,
-      )
+      narrate('Lesson complete', finishText(opening, username), undefined, finishText(opening, null))
     },
     [narrate, onComplete, opening, username],
   )
@@ -139,7 +142,7 @@ export default function LessonPlayer({ opening, username, settings, setSettings,
   const promptStudent = useCallback(
     (i, run, prefix) => {
       if (!alive(run)) return
-      const text = quizRef.current ? 'Your move. Play the next move of the line.' : opening.moves[i].prompt
+      const text = quizRef.current ? QUIZ_PROMPT : opening.moves[i].prompt
       narrate('Your move', text, prefix)
     },
     [narrate, opening],
@@ -154,7 +157,7 @@ export default function LessonPlayer({ opening, username, settings, setSettings,
       setLastMove({ ...m, animate: true })
       setLog((l) => [...l, { kind: 'opponent', label: moveLabel(i, m.san), text: opening.moves[i].note }])
       if (i + 1 >= total) return finish(run)
-      promptStudent(i + 1, run, `I play ${m.san}.`)
+      promptStudent(i + 1, run, opponentPrefix(m.san))
     },
     [line, opening, total, finish, promptStudent],
   )
@@ -165,6 +168,7 @@ export default function LessonPlayer({ opening, username, settings, setSettings,
         setQuiz(asQuiz)
         quizRef.current = asQuiz
       }
+      primeAudio()
       const run = newRun()
       setStarted(true)
       setPhase('practice')
@@ -187,6 +191,7 @@ export default function LessonPlayer({ opening, username, settings, setSettings,
   // ---- Step 2: watch the demo ----
   const runDemo = useCallback(
     async (from = 0) => {
+      primeAudio()
       const run = newRun()
       setStarted(true)
       setPhase('demo')
@@ -202,15 +207,12 @@ export default function LessonPlayer({ opening, username, settings, setSettings,
         setArrows([])
         showPosition(i + 1, true)
         const m = opening.moves[i]
-        const ok = await narrate(`${moverName(i)} plays ${moveLabel(i, m.san)}`, m.note, `${moverName(i)} plays ${m.san}.`)
+        const ok = await narrate(`${moverName(i)} plays ${moveLabel(i, m.san)}`, m.note, demoPrefix(i, m.san))
         if (!ok || !alive(run)) return
         await sleep(400)
         if (!alive(run)) return
       }
-      const ok = await narrate(
-        'Your turn',
-        `That’s the main line of the ${opening.name}. Now it’s your turn! You play ${sideName}, and I’ll play ${otherName}. If you get stuck, press Hint.`,
-      )
+      const ok = await narrate('Your turn', demoOutro(opening))
       if (ok && alive(run)) startPractice()
     },
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -232,25 +234,26 @@ export default function LessonPlayer({ opening, username, settings, setSettings,
     else {
       const m = opening.moves[p - 1]
       const title = `${moverName(p - 1)} plays ${moveLabel(p - 1, m.san)}`
-      if (delta > 0) narrate(title, m.note, `${moverName(p - 1)} plays ${m.san}.`)
+      if (delta > 0) narrate(title, m.note, demoPrefix(p - 1, m.san))
       else setCaption({ title, text: m.note })
     }
   }
 
   // ---- Step 1: welcome ----
   const runIntro = useCallback(async () => {
+    primeAudio()
     const run = newRun()
     setStarted(true)
     setPhase('intro')
     setArrows([])
     setHint(null)
     showPosition(0)
-    const ok = await narrate('Welcome', introText)
+    const ok = await narrate('Welcome', introText, undefined, buildIntro(opening, null))
     if (!ok || !alive(run)) return
     await sleep(500)
     if (alive(run)) runDemo(0)
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [newRun, narrate, introText, runDemo])
+  }, [newRun, narrate, introText, opening, runDemo])
 
   // ---- Student moves ----
   const studentTurn = phase === 'practice' && ply < total && isStudentPly(ply)
@@ -265,6 +268,7 @@ export default function LessonPlayer({ opening, username, settings, setSettings,
     } catch {
       return
     }
+    primeAudio()
     const run = newRun()
     if (played.san === expected.san) {
       const at = ply
@@ -279,7 +283,7 @@ export default function LessonPlayer({ opening, username, settings, setSettings,
     } else {
       const tries = wrongTries + 1
       setWrongTries(tries)
-      const text = `${played.san} is a legal move, but it isn’t the ${opening.name} move here. ${tries >= 2 ? 'Look at the highlighted piece.' : 'Try again.'}`
+      const text = wrongText(opening, tries)
       setLog((l) => [...l, { kind: 'wrong', label: played.san, text }])
       if (tries >= 2) setHint({ from: expected.from })
       narrate('Not quite', quizRef.current ? text : `${text} ${opening.moves[ply].prompt}`)
@@ -289,7 +293,7 @@ export default function LessonPlayer({ opening, username, settings, setSettings,
   function showHint() {
     if (!studentTurn) return
     setHint({ from: line.moves[ply].from })
-    narrate('Hint', 'Move the highlighted piece.')
+    narrate('Hint', HINT_TEXT)
   }
 
   function showMove() {
@@ -297,8 +301,8 @@ export default function LessonPlayer({ opening, username, settings, setSettings,
     const m = line.moves[ply]
     setHint({ from: m.from, to: m.to })
     setArrows([m])
-    setLog((l) => [...l, { kind: 'info', text: `The move is ${moveLabel(ply, m.san)}. Play it on the board.` }])
-    narrate('Show move', `The move is ${moveLabel(ply, m.san)}. Play it on the board.`)
+    setLog((l) => [...l, { kind: 'info', text: showMoveText(ply, m.san) }])
+    narrate('Show move', showMoveText(ply, m.san))
   }
 
   useEffect(() => {
@@ -320,7 +324,8 @@ export default function LessonPlayer({ opening, username, settings, setSettings,
   function replay() {
     if (phase === 'demo') pauseDemo()
     else newRun()
-    narrate(caption.title, caption.text)
+    primeAudio()
+    narrate(caption.title, caption.text, undefined, caption.audioText)
   }
 
   const index = OPENINGS.findIndex((o) => o.id === opening.id)

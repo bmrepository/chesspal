@@ -1,7 +1,8 @@
 import Board from './Board.jsx'
 import UsernameEditor from './UsernameEditor.jsx'
 import { THEMES } from '../lib/themes.js'
-import { pickVoice, say, speechSupported, useVoices } from '../lib/speech.js'
+import { hasRecordings, pickVoice, primeAudio, say, speechSupported, useVoices } from '../lib/speech.js'
+import { previewText } from '../lib/script.js'
 
 const APPEARANCES = [
   { id: 'system', label: 'System' },
@@ -15,6 +16,7 @@ export default function Settings({ settings, setSettings, username, setUsername 
   const voices = useVoices()
   const english = voices.filter((v) => /^en(-|_|$)/i.test(v.lang))
   const current = pickVoice(voices, settings.voice.voiceURI)
+  const usePal = hasRecordings && settings.voice.source !== 'device'
   const setVoice = (patch) => setSettings({ ...settings, voice: { ...settings.voice, ...patch } })
 
   return (
@@ -51,29 +53,59 @@ export default function Settings({ settings, setSettings, username, setUsername 
 
       <div className="card">
         <h2>Coach voice</h2>
-        {speechSupported ? (
+        <label className="toggle">
+          <input type="checkbox" checked={settings.voice.enabled} onChange={(e) => setVoice({ enabled: e.target.checked })} />
+          Read lessons aloud
+        </label>
+        <div className="voice-source" role="radiogroup" aria-label="Voice">
+          <label className={`source-option ${usePal ? 'active' : ''}`}>
+            <input
+              type="radio"
+              name="voice-source"
+              checked={usePal}
+              disabled={!hasRecordings || !settings.voice.enabled}
+              onChange={() => setVoice({ source: 'pal' })}
+            />
+            <span>
+              <strong>Pal (recommended)</strong>
+              <span className="small muted">A natural British voice recorded for every lesson. Works offline once heard.</span>
+            </span>
+          </label>
+          <label className={`source-option ${!usePal ? 'active' : ''}`}>
+            <input
+              type="radio"
+              name="voice-source"
+              checked={!usePal}
+              disabled={!speechSupported || !settings.voice.enabled}
+              onChange={() => setVoice({ source: 'device' })}
+            />
+            <span>
+              <strong>My device’s voices</strong>
+              <span className="small muted">Uses the voices built into your browser. Quality depends on your device.</span>
+            </span>
+          </label>
+        </div>
+        {speechSupported || hasRecordings ? (
           <>
-            <label className="toggle">
-              <input type="checkbox" checked={settings.voice.enabled} onChange={(e) => setVoice({ enabled: e.target.checked })} />
-              Read lessons aloud
-            </label>
-            <div className="voice-row">
-              <label htmlFor="voice">Voice</label>
-              <select
-                id="voice"
-                className="input"
-                value={current?.voiceURI ?? ''}
-                onChange={(e) => setVoice({ voiceURI: e.target.value })}
-                disabled={!settings.voice.enabled || english.length === 0}
-              >
-                {english.length === 0 && <option value="">Default voice</option>}
-                {english.map((v) => (
-                  <option key={v.voiceURI} value={v.voiceURI}>
-                    {v.name} ({v.lang})
-                  </option>
-                ))}
-              </select>
-            </div>
+            {!usePal && (
+              <div className="voice-row">
+                <label htmlFor="voice">Voice</label>
+                <select
+                  id="voice"
+                  className="input"
+                  value={current?.voiceURI ?? ''}
+                  onChange={(e) => setVoice({ voiceURI: e.target.value })}
+                  disabled={!settings.voice.enabled || english.length === 0}
+                >
+                  {english.length === 0 && <option value="">Default voice</option>}
+                  {english.map((v) => (
+                    <option key={v.voiceURI} value={v.voiceURI}>
+                      {v.name} ({v.lang})
+                    </option>
+                  ))}
+                </select>
+              </div>
+            )}
             <div className="voice-row">
               <label htmlFor="rate">Speed</label>
               <input
@@ -92,12 +124,16 @@ export default function Settings({ settings, setSettings, username, setUsername 
               type="button"
               className="btn"
               disabled={!settings.voice.enabled}
-              onClick={() => say(`Hi ${username}! I'm Pal, your chess coach. Let's learn some openings together.`, settings.voice)}
+              onClick={() => {
+                primeAudio()
+                say(previewText(username), { ...settings.voice, audioText: previewText(null) })
+              }}
             >
               ▶ Preview voice
             </button>
             <p className="small muted" style={{ marginTop: '0.5rem' }}>
-              The voice uses your device’s built-in speech, so it is free and works offline. Voices differ between devices.
+              Pal’s voice is made with Kokoro, an open-source text-to-speech model. Lines that include your name are spoken
+              without it.
             </p>
           </>
         ) : (
@@ -136,7 +172,7 @@ export default function Settings({ settings, setSettings, username, setUsername 
         <h2>About</h2>
         <p className="small muted">
           The Chess Pal is free and open source under the MIT License. Your name, settings and lesson progress are stored
-          only in this browser. Chess pieces by Colin M.L. Burnett (BSD licence).
+          only in this browser. Chess pieces by Colin M.L. Burnett (BSD licence). Pal’s voice is made with the Kokoro text-to-speech model (Apache 2.0).
         </p>
       </div>
     </section>
