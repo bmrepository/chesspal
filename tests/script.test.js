@@ -1,12 +1,12 @@
 import { describe, it, expect } from 'vitest'
-import { OPENINGS } from '../src/data/openings.js'
+import { LESSONS } from '../src/data/lessons/index.js'
 import { allLines, finishText, introText, previewText } from '../src/lib/script.js'
 import { clipKey, normalizeForKey, splitSentences } from '../src/lib/speech.js'
 import manifest from '../src/data/voice-manifest.json'
 
 describe('coach script', () => {
   it('names the player only in the caption, never in the recorded version', () => {
-    const o = OPENINGS[0]
+    const o = LESSONS.find((l) => l.section === 'openings')
     expect(introText(o, 'Matt_99')).toMatch(/^Welcome, Matt_99!/)
     expect(introText(o, null)).toMatch(/^Welcome!/)
     for (const [withName, without] of [
@@ -20,7 +20,7 @@ describe('coach script', () => {
 
   it('has no clip key collisions', () => {
     const byKey = new Map()
-    for (const line of allLines(OPENINGS)) {
+    for (const line of allLines(LESSONS)) {
       for (const s of splitSentences(line)) {
         const k = clipKey(s)
         // Sentences that sound the same (e.g. "The move is 4.c3." and "The move is 8.c3.") share a clip.
@@ -34,7 +34,7 @@ describe('coach script', () => {
     const keys = Object.keys(manifest.clips)
     if (keys.length === 0) return
     const missing = []
-    for (const line of allLines(OPENINGS)) for (const s of splitSentences(line)) if (!manifest.clips[clipKey(s)]) missing.push(s)
+    for (const line of allLines(LESSONS)) for (const s of splitSentences(line)) if (!manifest.clips[clipKey(s)]) missing.push(s)
     expect(missing).toEqual([])
   })
 })

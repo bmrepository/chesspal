@@ -12,7 +12,7 @@ import { existsSync, mkdirSync, readFileSync, unlinkSync, writeFileSync, readdir
 import { execFileSync } from 'node:child_process'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { OPENINGS } from '../src/data/openings.js'
+import { LESSONS } from '../src/data/lessons/index.js'
 import { allLines } from '../src/lib/script.js'
 import { clipKey, normalizeForKey, splitSentences, textToSpeech } from '../src/lib/speech.js'
 
@@ -25,7 +25,7 @@ mkdirSync(outDir, { recursive: true })
 
 // Unique sentences, keyed the same way the app looks them up.
 const sentences = new Map()
-for (const line of allLines(OPENINGS)) {
+for (const line of allLines(LESSONS)) {
   for (const s of splitSentences(line)) sentences.set(clipKey(s), s)
 }
 

@@ -2,25 +2,27 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Chess } from 'chess.js'
 import Board from './Board.jsx'
 import Coach from './Coach.jsx'
-import { OPENINGS } from '../data/openings.js'
+import { LESSONS, sectionOf } from '../data/lessons/index.js'
 import { navigate } from '../lib/route.js'
 import { hushCurrent, primeAudio, say, splitSentences, stopSpeaking } from '../lib/speech.js'
 import {
   HINT_TEXT,
+  NEXT_EXERCISE,
   PRAISE,
   QUIZ_PROMPT,
+  colourName,
   demoOutro,
   demoPrefix,
   finishText,
   introText as buildIntro,
   moveLabel,
-  moverName,
   opponentPrefix,
   showMoveText,
   wrongText,
 } from '../lib/script.js'
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms))
+const praise = () => PRAISE[Math.floor(Math.random() * PRAISE.length)]
 
 function legalDests(fen) {
   const map = new Map()
@@ -31,53 +33,56 @@ function legalDests(fen) {
   return map
 }
 
-const PHASES = [
-  { id: 'intro', label: 'Welcome' },
-  { id: 'demo', label: 'Watch' },
-  { id: 'practice', label: 'Practice' },
-]
+// Every position along an exercise's line, so any step can be shown directly.
+function buildLine(ex) {
+  const chess = new Chess(ex.fen)
+  const fens = [chess.fen()]
+  const moves = []
+  for (const m of ex.moves) {
+    const before = chess.fen()
+    const mover = chess.turn()
+    const r = chess.move(m.san)
+    moves.push({ from: r.from, to: r.to, san: r.san, mover, label: moveLabel(before, r.san), mates: chess.isCheckmate() })
+    fens.push(chess.fen())
+  }
+  return { fens, moves }
+}
 
 /**
- * A lesson has three steps, led by the coach:
- *   1. Welcome: background on the opening and what the student will learn.
- *   2. Watch: the coach plays the main line on the board, with arrows, sliding pieces and narration.
- *   3. Practice: the student plays their side; the coach plays the other side and corrects mistakes.
+ * A lesson has up to three steps, led by the coach:
+ *   1. Welcome: background and what the student will learn.
+ *   2. Watch: the coach plays the demo exercises on the board, with arrows, sliding pieces and narration.
+ *   3. Practice: the student plays their side of each practice exercise (or solves the puzzles);
+ *      the coach plays the other side and corrects mistakes.
  */
-export default function LessonPlayer({ opening, username, settings, setSettings, onComplete, completed }) {
-  const total = opening.moves.length
-  const sideName = opening.side === 'w' ? 'White' : 'Black'
-  const otherName = opening.side === 'w' ? 'Black' : 'White'
-  const isStudentPly = (i) => (i % 2 === 0 ? 'w' : 'b') === opening.side
-
-  // Every position along the main line, so any step can be shown directly.
-  const line = useMemo(() => {
-    const chess = new Chess()
-    const fens = [chess.fen()]
-    const moves = []
-    for (const m of opening.moves) {
-      const r = chess.move(m.san)
-      moves.push({ from: r.from, to: r.to, san: r.san })
-      fens.push(chess.fen())
-    }
-    return { fens, moves }
-  }, [opening])
-
-  const introText = useMemo(() => buildIntro(opening, username), [opening, username])
+export default function LessonPlayer({ lesson, username, settings, setSettings, onComplete, completed }) {
+  const lines = useMemo(() => lesson.exercises.map(buildLine), [lesson])
+  const demoIdx = useMemo(() => lesson.exercises.flatMap((e, i) => (e.mode !== 'practice' ? [i] : [])), [lesson])
+  const practiceIdx = useMemo(() => lesson.exercises.flatMap((e, i) => (e.mode !== 'demo' ? [i] : [])), [lesson])
+  const firstEx = demoIdx[0] ?? practiceIdx[0]
+  const isOpening = lesson.section === 'openings'
+  const introText = useMemo(() => buildIntro(lesson, username), [lesson, username])
 
   const [started, setStarted] = useState(false)
   const [phase, setPhase] = useState('intro') // intro | demo | practice | done
+  const [exIndex, setExIndex] = useState(firstEx)
   const [ply, setPly] = useState(0)
+  const [fen, setFen] = useState(lesson.exercises[firstEx].fen)
   const [lastMove, setLastMove] = useState(null)
   const [arrows, setArrows] = useState([])
   const [hint, setHint] = useState(null)
   const [wrongTries, setWrongTries] = useState(0)
   const [quiz, setQuiz] = useState(false)
   const [paused, setPaused] = useState(false)
-  const [orientation, setOrientation] = useState(opening.side)
-  const [caption, setCaption] = useState({ title: opening.name, text: introText })
+  const [orientation, setOrientation] = useState(lesson.exercises[firstEx].side)
+  const [caption, setCaption] = useState({ title: lesson.name, text: introText })
   const [sentence, setSentence] = useState(-1)
   const [speaking, setSpeaking] = useState(false)
   const [log, setLog] = useState([])
+
+  const ex = lesson.exercises[exIndex]
+  const line = lines[exIndex]
+  const total = ex.moves.length
 
   // Each flow (intro, demo, practice turn) gets a run id; starting a new flow cancels the old one.
   const runRef = useRef(0)
@@ -123,47 +128,89 @@ export default function LessonPlayer({ opening, username, settings, setSettings,
     return ok
   }, [])
 
-  function showPosition(p, animate = false) {
-    setPly(p)
-    setLastMove(p > 0 ? { ...line.moves[p - 1], animate } : null)
-  }
+  // Shows exercise `e` after `p` moves.
+  const show = useCallback(
+    (e, p, animate = false) => {
+      setExIndex(e)
+      setPly(p)
+      setFen(lines[e].fens[p])
+      setLastMove(p > 0 ? { ...lines[e].moves[p - 1], animate } : null)
+    },
+    [lines],
+  )
 
-  // ---- Step 3: practice ----
+  const exTitle = useCallback((e) => lesson.exercises[e].title ?? lesson.name, [lesson])
+
+  // ---- Finish ----
   const finish = useCallback(
     (run) => {
       setPhase('done')
-      onComplete?.(opening.id)
+      setArrows([])
+      onComplete?.(lesson.id)
       if (!alive(run)) return
-      narrate('Lesson complete', finishText(opening, username), undefined, finishText(opening, null))
+      narrate('Lesson complete', finishText(lesson, username), undefined, finishText(lesson, null))
     },
-    [narrate, onComplete, opening, username],
+    [narrate, onComplete, lesson, username],
   )
 
+  // ---- Step 3: practice ----
   const promptStudent = useCallback(
-    (i, run, prefix) => {
+    (e, i, run, prefix) => {
       if (!alive(run)) return
-      const text = quizRef.current ? QUIZ_PROMPT : opening.moves[i].prompt
+      const text = quizRef.current ? QUIZ_PROMPT : lesson.exercises[e].moves[i].prompt
       narrate('Your move', text, prefix)
     },
-    [narrate, opening],
+    [narrate, lesson],
   )
 
+  // What happens after the last move of a practice exercise (set below, once startExercise exists).
+  const exerciseDone = useRef(null)
+
   const opponentTurn = useCallback(
-    async (i, run) => {
+    async (e, i, run) => {
       await sleep(550)
       if (!alive(run)) return
-      const m = line.moves[i]
-      setPly(i + 1)
-      setLastMove({ ...m, animate: true })
-      setLog((l) => [...l, { kind: 'opponent', label: moveLabel(i, m.san), text: opening.moves[i].note }])
-      if (i + 1 >= total) return finish(run)
-      promptStudent(i + 1, run, opponentPrefix(m.san))
+      const m = lines[e].moves[i]
+      show(e, i + 1, true)
+      setLog((l) => [...l, { kind: 'opponent', label: m.label, text: lesson.exercises[e].moves[i].note }])
+      if (i + 1 >= lines[e].moves.length) return exerciseDone.current(e, run)
+      promptStudent(e, i + 1, run, opponentPrefix(m.san))
     },
-    [line, opening, total, finish, promptStudent],
+    [lines, lesson, show, promptStudent],
   )
+
+  const startExercise = useCallback(
+    async (k, run) => {
+      const e = practiceIdx[k]
+      const exercise = lesson.exercises[e]
+      show(e, 0)
+      setArrows([])
+      setHint(null)
+      setWrongTries(0)
+      setOrientation(exercise.side)
+      setLog((l) => [...l, { kind: 'info', text: `${exTitle(e)}${exercise.intro ? `: ${exercise.intro}` : ''}` }])
+      if (exercise.intro) {
+        const ok = await narrate(exTitle(e), exercise.intro)
+        if (!ok || !alive(run)) return
+      }
+      if (lines[e].moves[0].mover !== exercise.side) opponentTurn(e, 0, run)
+      else promptStudent(e, 0, run)
+    },
+    [practiceIdx, lesson, show, narrate, lines, opponentTurn, promptStudent, exTitle],
+  )
+
+  exerciseDone.current = async (e, run) => {
+    const k = practiceIdx.indexOf(e)
+    if (k + 1 >= practiceIdx.length) return finish(run)
+    const ok = await narrate('Well done', NEXT_EXERCISE)
+    if (!ok || !alive(run)) return
+    await sleep(300)
+    if (alive(run)) startExercise(k + 1, run)
+  }
 
   const startPractice = useCallback(
     (asQuiz) => {
+      if (!practiceIdx.length) return
       if (typeof asQuiz === 'boolean') {
         setQuiz(asQuiz)
         quizRef.current = asQuiz
@@ -173,55 +220,68 @@ export default function LessonPlayer({ opening, username, settings, setSettings,
       setStarted(true)
       setPhase('practice')
       setPaused(false)
-      setArrows([])
-      setHint(null)
-      setWrongTries(0)
-      setOrientation(opening.side)
-      showPosition(0)
-      setLog([{ kind: 'info', text: `You play ${sideName}. I play ${otherName}.` }])
-      if (opening.side === 'b') {
-        setCaption({ title: 'Practice', text: 'I’ll start.' })
-        opponentTurn(0, run)
-      } else promptStudent(0, run)
+      setLog([])
+      startExercise(0, run)
     },
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-    [newRun, opening, opponentTurn, promptStudent],
+    [newRun, practiceIdx, startExercise],
   )
 
   // ---- Step 2: watch the demo ----
   const runDemo = useCallback(
-    async (from = 0) => {
+    async (fromK = 0, fromPly = 0) => {
+      if (!demoIdx.length) return startPractice()
       primeAudio()
       const run = newRun()
       setStarted(true)
       setPhase('demo')
       setPaused(false)
       setHint(null)
-      setOrientation(opening.side)
-      for (let i = from; i < total; i++) {
-        showPosition(i)
-        setArrows([line.moves[i]])
-        if (i === from) setCaption({ title: `${moverName(i)} to move`, text: 'Watch the arrow.' })
-        await sleep(750)
-        if (!alive(run)) return
-        setArrows([])
-        showPosition(i + 1, true)
-        const m = opening.moves[i]
-        const ok = await narrate(`${moverName(i)} plays ${moveLabel(i, m.san)}`, m.note, demoPrefix(i, m.san))
-        if (!ok || !alive(run)) return
+      for (let k = fromK; k < demoIdx.length; k++) {
+        const e = demoIdx[k]
+        const exercise = lesson.exercises[e]
+        setOrientation(exercise.side)
+        const start = k === fromK ? fromPly : 0
+        if (start === 0) {
+          show(e, 0)
+          setArrows([])
+          if (exercise.intro) {
+            const ok = await narrate(exTitle(e), exercise.intro)
+            if (!ok || !alive(run)) return
+          }
+        }
+        for (let i = start; i < exercise.moves.length; i++) {
+          const m = lines[e].moves[i]
+          show(e, i)
+          setArrows([m])
+          await sleep(750)
+          if (!alive(run)) return
+          setArrows([])
+          show(e, i + 1, true)
+          const ok = await narrate(`${colourName(m.mover)} plays ${m.label}`, exercise.moves[i].note, demoPrefix(m.mover, m.san))
+          if (!ok || !alive(run)) return
+          await sleep(400)
+          if (!alive(run)) return
+        }
         await sleep(400)
         if (!alive(run)) return
       }
-      const ok = await narrate('Your turn', demoOutro(opening))
+      if (!practiceIdx.length) return finish(run)
+      const ok = await narrate('Your turn', demoOutro(lesson))
       if (ok && alive(run)) startPractice()
     },
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-    [newRun, narrate, line, opening, total, startPractice],
+    [demoIdx, practiceIdx, newRun, narrate, lines, lesson, show, startPractice, finish, exTitle],
   )
+
+  const demoK = demoIdx.indexOf(exIndex)
 
   function pauseDemo() {
     newRun()
     setPaused(true)
+  }
+
+  function resumeDemo() {
+    if (ply < total) runDemo(demoK, ply)
+    else runDemo(demoK + 1 < demoIdx.length ? demoK + 1 : 0)
   }
 
   function stepDemo(delta) {
@@ -229,13 +289,13 @@ export default function LessonPlayer({ opening, username, settings, setSettings,
     setPaused(true)
     setArrows([])
     const p = Math.max(0, Math.min(total, ply + delta))
-    showPosition(p, delta > 0)
-    if (p === 0) setCaption({ title: 'Start position', text: 'Press play to watch the main line.' })
+    show(exIndex, p, delta > 0)
+    if (p === 0) setCaption({ title: exTitle(exIndex), text: ex.intro ?? 'Press play to watch.' })
     else {
-      const m = opening.moves[p - 1]
-      const title = `${moverName(p - 1)} plays ${moveLabel(p - 1, m.san)}`
-      if (delta > 0) narrate(title, m.note, demoPrefix(p - 1, m.san))
-      else setCaption({ title, text: m.note })
+      const m = line.moves[p - 1]
+      const title = `${colourName(m.mover)} plays ${m.label}`
+      if (delta > 0) narrate(title, ex.moves[p - 1].note, demoPrefix(m.mover, m.san))
+      else setCaption({ title, text: ex.moves[p - 1].note })
     }
   }
 
@@ -247,46 +307,53 @@ export default function LessonPlayer({ opening, username, settings, setSettings,
     setPhase('intro')
     setArrows([])
     setHint(null)
-    showPosition(0)
-    const ok = await narrate('Welcome', introText, undefined, buildIntro(opening, null))
+    show(firstEx, 0)
+    setOrientation(lesson.exercises[firstEx].side)
+    const ok = await narrate('Welcome', introText, undefined, buildIntro(lesson, null))
     if (!ok || !alive(run)) return
     await sleep(500)
     if (alive(run)) runDemo(0)
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [newRun, narrate, introText, opening, runDemo])
+  }, [newRun, narrate, introText, lesson, runDemo, show, firstEx])
 
   // ---- Student moves ----
-  const studentTurn = phase === 'practice' && ply < total && isStudentPly(ply)
-  const dests = useMemo(() => (studentTurn ? legalDests(line.fens[ply]) : new Map()), [studentTurn, line, ply])
+  const studentTurn = phase === 'practice' && ex.mode !== 'demo' && ply < total && line.moves[ply].mover === ex.side
+  const dests = useMemo(() => (studentTurn ? legalDests(fen) : new Map()), [studentTurn, fen])
 
   async function handleMove(from, to) {
     if (!studentTurn) return
     const expected = line.moves[ply]
+    const trial = new Chess(fen)
     let played
     try {
-      played = new Chess(line.fens[ply]).move({ from, to, promotion: 'q' })
+      played = trial.move({ from, to, promotion: 'q' })
     } catch {
       return
     }
+    // On the last move, any checkmate counts when the line ends in checkmate.
+    const isLast = ply + 1 >= total
+    const accepted = played.san === expected.san || (isLast && expected.mates && trial.isCheckmate())
     primeAudio()
     const run = newRun()
-    if (played.san === expected.san) {
+    if (accepted) {
       const at = ply
       setPly(at + 1)
+      setFen(trial.fen())
       setLastMove({ from, to })
       setHint(null)
+      setArrows([])
       setWrongTries(0)
-      setLog((l) => [...l, { kind: 'you', label: moveLabel(at, played.san), text: opening.moves[at].note }])
-      if (at + 1 >= total) return finish(run)
-      await narrate('Correct', PRAISE[Math.floor(Math.random() * PRAISE.length)])
-      if (alive(run)) opponentTurn(at + 1, run)
+      setLog((l) => [...l, { kind: 'you', label: moveLabel(fen, played.san), text: ex.moves[at].note }])
+      await narrate('Correct', praise())
+      if (!alive(run)) return
+      if (isLast) exerciseDone.current(exIndex, run)
+      else opponentTurn(exIndex, at + 1, run)
     } else {
       const tries = wrongTries + 1
       setWrongTries(tries)
-      const text = wrongText(opening, tries)
+      const text = wrongText(lesson, tries)
       setLog((l) => [...l, { kind: 'wrong', label: played.san, text }])
       if (tries >= 2) setHint({ from: expected.from })
-      narrate('Not quite', quizRef.current ? text : `${text} ${opening.moves[ply].prompt}`)
+      narrate('Not quite', quizRef.current ? text : `${text} ${ex.moves[ply].prompt}`)
     }
   }
 
@@ -301,19 +368,14 @@ export default function LessonPlayer({ opening, username, settings, setSettings,
     const m = line.moves[ply]
     setHint({ from: m.from, to: m.to })
     setArrows([m])
-    setLog((l) => [...l, { kind: 'info', text: showMoveText(ply, m.san) }])
-    narrate('Show move', showMoveText(ply, m.san))
+    setLog((l) => [...l, { kind: 'info', text: showMoveText(m.label) }])
+    narrate('Show move', showMoveText(m.label))
   }
 
   useEffect(() => {
     const el = logRef.current
     if (el) el.scrollTop = el.scrollHeight
   }, [log])
-
-  // Clear the "show move" arrow once the student moves.
-  useEffect(() => {
-    if (phase === 'practice') setArrows([])
-  }, [ply, phase])
 
   function toggleVoice() {
     const enabled = !settings.voice.enabled
@@ -328,12 +390,18 @@ export default function LessonPlayer({ opening, username, settings, setSettings,
     narrate(caption.title, caption.text, undefined, caption.audioText)
   }
 
-  const index = OPENINGS.findIndex((o) => o.id === opening.id)
-  const nextOpening = OPENINGS[(index + 1) % OPENINGS.length]
-  const studentTotal = opening.moves.filter((_, i) => isStudentPly(i)).length
-  const playedByStudent =
-    phase === 'practice' || phase === 'done' ? opening.moves.slice(0, ply).filter((_, i) => isStudentPly(i)).length : 0
-  const activePhase = phase === 'done' ? 'practice' : phase
+  const index = LESSONS.findIndex((l) => l.id === lesson.id)
+  const nextLesson = LESSONS[(index + 1) % LESSONS.length]
+  const section = sectionOf(lesson)
+  const phases = [
+    { id: 'intro', label: 'Welcome', go: runIntro },
+    ...(demoIdx.length ? [{ id: 'demo', label: 'Watch', go: () => runDemo(0) }] : []),
+    ...(practiceIdx.length ? [{ id: 'practice', label: 'Practice', go: () => startPractice() }] : []),
+  ]
+  const activeStep = phase === 'done' ? phases.length : phases.findIndex((p) => p.id === phase)
+  const practiceK = practiceIdx.indexOf(exIndex)
+  const studentTotal = line.moves.filter((m) => m.mover === ex.side).length
+  const studentDone = line.moves.slice(0, ply).filter((m) => m.mover === ex.side).length
 
   return (
     <div className="lesson">
@@ -352,16 +420,29 @@ export default function LessonPlayer({ opening, username, settings, setSettings,
             <button type="button" className="btn btn-primary btn-lg" onClick={runIntro}>
               ▶ Start lesson
             </button>
-            <button type="button" className="btn btn-ghost" onClick={() => startPractice()}>
-              Skip to practice
-            </button>
+            {practiceIdx.length > 0 && (
+              <button type="button" className="btn btn-ghost" onClick={() => startPractice()}>
+                Skip to practice
+              </button>
+            )}
           </div>
         )}
       </div>
 
       <div className="lesson-board">
+        {ex.title && started && phase !== 'intro' && (
+          <div className="exercise-title">
+            {ex.title}
+            {(phase === 'practice' || phase === 'done') && practiceIdx.length > 1 && practiceK >= 0 && (
+              <span className="muted">
+                {' '}
+                · {practiceK + 1} of {practiceIdx.length}
+              </span>
+            )}
+          </div>
+        )}
         <Board
-          fen={line.fens[ply]}
+          fen={fen}
           orientation={orientation}
           theme={settings.theme}
           showCoords={settings.showCoords}
@@ -370,7 +451,7 @@ export default function LessonPlayer({ opening, username, settings, setSettings,
           lastMove={lastMove}
           hint={hint}
           arrows={arrows}
-          label={`${opening.name} lesson board`}
+          label={`${lesson.name} lesson board`}
         />
         <div className="board-toolbar">
           {phase === 'demo' ? (
@@ -379,7 +460,7 @@ export default function LessonPlayer({ opening, username, settings, setSettings,
                 ⏮ Back
               </button>
               {paused ? (
-                <button type="button" className="btn" onClick={() => runDemo(ply >= total ? 0 : ply)}>
+                <button type="button" className="btn" onClick={resumeDemo}>
                   ▶ Play
                 </button>
               ) : (
@@ -390,16 +471,18 @@ export default function LessonPlayer({ opening, username, settings, setSettings,
               <button type="button" className="btn btn-ghost" onClick={() => stepDemo(1)} disabled={ply >= total} aria-label="Next move">
                 Next ⏭
               </button>
-              <button type="button" className="btn btn-primary" onClick={() => startPractice()}>
-                Practice now →
-              </button>
+              {practiceIdx.length > 0 && (
+                <button type="button" className="btn btn-primary" onClick={() => startPractice()}>
+                  Practice now →
+                </button>
+              )}
             </>
           ) : (
             <>
               <button type="button" className="btn btn-ghost" onClick={() => setOrientation((o) => (o === 'w' ? 'b' : 'w'))}>
                 ⇅ Flip
               </button>
-              {phase !== 'intro' && (
+              {(phase === 'practice' || phase === 'done') && practiceIdx.length > 0 && (
                 <button type="button" className="btn btn-ghost" onClick={() => startPractice()}>
                   ↺ Restart
                 </button>
@@ -414,7 +497,7 @@ export default function LessonPlayer({ opening, username, settings, setSettings,
                   </button>
                 </>
               )}
-              {phase === 'intro' && started && (
+              {phase === 'intro' && started && demoIdx.length > 0 && (
                 <button type="button" className="btn btn-primary" onClick={() => runDemo(0)}>
                   Watch the demo →
                 </button>
@@ -430,22 +513,22 @@ export default function LessonPlayer({ opening, username, settings, setSettings,
             ← All lessons
           </button>
           <h1>
-            {opening.name}
+            {lesson.name}
             {completed && <span className="badge badge-done" title="Completed">✓</span>}
           </h1>
           <p className="muted">
-            {opening.aka} · {opening.eco} · You play {sideName}
+            {section?.name} · {lesson.subtitle}
+            {lesson.eco ? ` · ${lesson.eco}` : ''}
+            {isOpening ? ` · You play ${colourName(lesson.side)}` : ''}
           </p>
         </div>
 
         <ol className="stepper" aria-label="Lesson steps">
-          {PHASES.map((p, i) => {
-            const state =
-              activePhase === p.id ? 'current' : PHASES.findIndex((x) => x.id === activePhase) > i ? 'done' : 'todo'
-            const go = p.id === 'intro' ? runIntro : p.id === 'demo' ? () => runDemo(0) : () => startPractice()
+          {phases.map((p, i) => {
+            const state = i === activeStep ? 'current' : i < activeStep ? 'done' : 'todo'
             return (
               <li key={p.id} className={`step step-${state}`}>
-                <button type="button" onClick={go} aria-current={state === 'current' ? 'step' : undefined}>
+                <button type="button" onClick={p.go} aria-current={state === 'current' ? 'step' : undefined}>
                   <span className="step-num">{state === 'done' ? '✓' : i + 1}</span>
                   {p.label}
                 </button>
@@ -455,20 +538,20 @@ export default function LessonPlayer({ opening, username, settings, setSettings,
         </ol>
 
         {(phase === 'intro' || phase === 'demo') && (
-          <div className="moves-strip" aria-label="Main line">
+          <div className="moves-strip" aria-label="Moves">
             {line.moves.map((m, i) => (
               <span key={i} className={`mv ${i < ply ? 'mv-played' : ''} ${i === ply - 1 ? 'mv-current' : ''}`}>
-                {i % 2 === 0 && <span className="mv-num">{i / 2 + 1}.</span>}
+                {(m.mover === 'w' || i === 0) && <span className="mv-num">{m.label.slice(0, -m.san.length)}</span>}
                 {m.san}
               </span>
             ))}
           </div>
         )}
 
-        {(phase === 'practice' || phase === 'done') && (
+        {(phase === 'practice' || phase === 'done') && practiceIdx.length > 0 && (
           <>
-            <div className="progress" aria-label={`${playedByStudent} of ${studentTotal} moves`}>
-              <div className="progress-bar" style={{ width: `${(playedByStudent / studentTotal) * 100}%` }} />
+            <div className="progress" aria-label={`${studentDone} of ${studentTotal} moves`}>
+              <div className="progress-bar" style={{ width: `${(studentDone / Math.max(1, studentTotal)) * 100}%` }} />
             </div>
             <label className="toggle">
               <input type="checkbox" checked={quiz} onChange={(e) => setQuiz(e.target.checked)} />
@@ -489,19 +572,23 @@ export default function LessonPlayer({ opening, username, settings, setSettings,
           <div className="lesson-done">
             <h2>Well played!</h2>
             <ul>
-              {opening.ideas.map((idea) => (
+              {lesson.ideas.map((idea) => (
                 <li key={idea}>{idea}</li>
               ))}
             </ul>
             <div className="row">
-              <button type="button" className="btn" onClick={() => startPractice(true)}>
-                Practise in quiz mode
-              </button>
-              <button type="button" className="btn" onClick={() => runDemo(0)}>
-                Watch again
-              </button>
-              <button type="button" className="btn btn-primary" onClick={() => navigate(`/lessons/${nextOpening.id}`)}>
-                Next: {nextOpening.name} →
+              {practiceIdx.length > 0 && (
+                <button type="button" className="btn" onClick={() => startPractice(true)}>
+                  Practise in quiz mode
+                </button>
+              )}
+              {demoIdx.length > 0 && (
+                <button type="button" className="btn" onClick={() => runDemo(0)}>
+                  Watch again
+                </button>
+              )}
+              <button type="button" className="btn btn-primary" onClick={() => navigate(`/lessons/${nextLesson.id}`)}>
+                Next: {nextLesson.name} →
               </button>
             </div>
           </div>

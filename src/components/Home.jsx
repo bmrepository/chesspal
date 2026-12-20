@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import Board from './Board.jsx'
-import { OPENINGS } from '../data/openings.js'
+import { LESSONS, SECTIONS } from '../data/lessons/index.js'
 
 const HERO_FEN = 'r1bqkbnr/1ppp1ppp/p1n5/1B2p3/4P3/5N2/PPPP1PPP/RNBQK2R w KQkq - 0 4'
 
@@ -16,17 +16,17 @@ export default function Home({ username, settings, completed }) {
     return () => window.removeEventListener('beforeinstallprompt', onPrompt)
   }, [])
 
-  const doneCount = OPENINGS.filter((o) => completed[o.id]).length
-  const nextLesson = OPENINGS.find((o) => !completed[o.id]) ?? OPENINGS[0]
+  const doneCount = LESSONS.filter((l) => completed[l.id]).length
+  const nextLesson = LESSONS.find((l) => !completed[l.id]) ?? LESSONS[0]
 
   return (
     <section className="page home">
       <div className="hero">
         <div className="hero-text">
           <p className="eyebrow">Welcome, {username}</p>
-          <h1>Learn chess openings by playing them.</h1>
+          <h1>Learn chess by playing it.</h1>
           <p className="lead">
-            The Chess Pal is a free, open-source chess coach in your browser. Pick an opening, watch your coach demonstrate it,
+            The Chess Pal is a free, open-source chess coach in your browser. Pick a lesson, watch your coach demonstrate it,
             then play it yourself with spoken guidance. No sign-up, nothing to install.
           </p>
           <div className="row">
@@ -34,7 +34,7 @@ export default function Home({ username, settings, completed }) {
               {doneCount === 0 ? 'Start your first lesson' : `Continue: ${nextLesson.name}`}
             </a>
             <a className="btn btn-lg" href="#/lessons">
-              Browse {OPENINGS.length} openings
+              Browse {LESSONS.length} lessons
             </a>
           </div>
           {installEvent && (
@@ -59,11 +59,11 @@ export default function Home({ username, settings, completed }) {
       <ul className="features">
         <li className="card">
           <h2>♞ A voice coach</h2>
-          <p className="small">Pal welcomes you, tells the story of each opening, demonstrates the moves on the board, then coaches you while you play.</p>
+          <p className="small">Pal welcomes you, gives the background to each lesson, demonstrates it on the board, then coaches you while you play.</p>
         </li>
         <li className="card">
-          <h2>♜ {OPENINGS.length} classic openings</h2>
-          <p className="small">From the Ruy Lopez and Italian Game to the Sicilian Najdorf, Queen’s Gambit and London System.</p>
+          <h2>♜ {LESSONS.length} lessons</h2>
+          <p className="small">{SECTIONS.map((s) => s.name).join(' · ')}.</p>
         </li>
         <li className="card">
           <h2>♝ Works everywhere</h2>

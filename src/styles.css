@@ -294,3 +294,15 @@ p { margin: 0 0 0.8em; }
 .source-option.active { border-color: var(--accent); }
 .source-option input { margin-top: 0.25rem; accent-color: var(--accent); }
 .source-option > span { display: flex; flex-direction: column; }
+
+/* Lesson sections */
+.chips { display: flex; flex-wrap: wrap; gap: 0.4rem; }
+.chip { font: inherit; font-weight: 600; font-size: 0.9rem; border: 0; cursor: pointer; padding: 0.4rem 0.8rem; border-radius: 999px; background: var(--bg-2); color: var(--muted); }
+.chip:hover { color: var(--text); }
+.chip.active { background: var(--accent); color: #fff; }
+.lesson-section { margin-bottom: 2rem; }
+.section-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0.25rem 0.75rem; margin-bottom: 0.75rem; }
+.section-head h2 { font-size: 1.3rem; margin: 0; }
+.section-head p { flex-basis: 100%; margin: 0; }
+.lesson-card h3 { font-size: 1.05rem; margin: 0 0 0.1rem; }
+.exercise-title { font-weight: 700; margin-bottom: 0.5rem; text-align: center; }

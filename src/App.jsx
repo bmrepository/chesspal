@@ -3,7 +3,7 @@ import Home from './components/Home.jsx'
 import LessonList from './components/LessonList.jsx'
 import LessonPlayer from './components/LessonPlayer.jsx'
 import Settings from './components/Settings.jsx'
-import { getOpening } from './data/openings.js'
+import { getLesson } from './data/lessons/index.js'
 import { useRoute } from './lib/route.js'
 import { useStoredState } from './lib/storage.js'
 import { randomUsername } from './lib/username.js'
@@ -52,15 +52,15 @@ export default function App() {
   if (route.page === 'lessons') {
     page = <LessonList settings={settings} completed={completed} />
   } else if (route.page === 'lesson') {
-    const opening = getOpening(route.id)
-    page = opening ? (
+    const lesson = getLesson(route.id)
+    page = lesson ? (
       <LessonPlayer
-        key={opening.id}
-        opening={opening}
+        key={lesson.id}
+        lesson={lesson}
         username={username}
         settings={settings}
         setSettings={setSettings}
-        completed={!!completed[opening.id]}
+        completed={!!completed[lesson.id]}
         onComplete={markComplete}
       />
     ) : (
